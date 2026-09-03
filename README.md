@@ -2,7 +2,7 @@
 
 ## Start locally
 
-1. Copy `.env.example` to `.env.local` and add your Supabase URL and anonymous key.
+1. Add your Supabase URL and publishable key to the single `.env` file.
 2. Run `npm install`.
 3. Run `npm run dev`.
 

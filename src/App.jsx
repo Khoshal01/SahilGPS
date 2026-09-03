@@ -1,0 +1,28 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './lib/supabase'
+import LoginPage from './features/auth/LoginPage'
+import Dashboard from './features/dashboard/Dashboard'
+
+export default function App() {
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null))
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  const login = async ({ email, password }) => {
+    if (!supabase) return
+    setLoading(true); setError('')
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+    if (signInError) setError(signInError.message)
+    setLoading(false)
+  }
+
+  const logout = async () => { if (supabase) await supabase.auth.signOut(); setUser(null) }
+  return user ? <Dashboard user={user} onLogout={logout} /> : <LoginPage onLogin={login} error={error} loading={loading} configured={Boolean(supabase)} />
+}

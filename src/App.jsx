@@ -2,11 +2,18 @@ import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import LoginPage from './features/auth/LoginPage'
 import Dashboard from './features/dashboard/Dashboard'
+import CustomerPage from './features/customers/CustomerPage'
+import CompanyPage from './features/companies/CompanyPage'
+import { translate } from './lib/i18n'
 
 export default function App() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [language, setLanguage] = useState(() => localStorage.getItem('routecore-language') || 'en')
+  const t = translate(language)
+
+  useEffect(() => { localStorage.setItem('routecore-language', language); document.documentElement.lang = language }, [language])
 
   useEffect(() => {
     if (!supabase) return
@@ -24,5 +31,5 @@ export default function App() {
   }
 
   const logout = async () => { if (supabase) await supabase.auth.signOut(); setUser(null) }
-  return user ? <Dashboard user={user} onLogout={logout} /> : <LoginPage onLogin={login} error={error} loading={loading} configured={Boolean(supabase)} />
+  return user ? <Dashboard user={user} onLogout={logout} language={language} setLanguage={setLanguage} t={t}>{(page) => page === 'customers' ? <CustomerPage t={t} /> : <CompanyPage t={t} />}</Dashboard> : <LoginPage onLogin={login} error={error} loading={loading} configured={Boolean(supabase)} language={language} setLanguage={setLanguage} />
 }

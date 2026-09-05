@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from 'lucide-react'
 import Brand from '../../components/Brand'
+import { languages } from '../../lib/i18n'
 
-export default function LoginPage({ onLogin, error, loading, configured }) {
+export default function LoginPage({ onLogin, error, loading, configured, language, setLanguage }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [visible, setVisible] = useState(false)
@@ -27,11 +28,12 @@ export default function LoginPage({ onLogin, error, loading, configured }) {
         <div className="absolute right-48 top-56 h-2 w-2 rounded-full bg-orange-400/60" />
       </section>
 
-      <section className="mx-auto flex w-full max-w-md flex-col justify-center py-10 lg:py-0">
+      <section className="relative mx-auto flex w-full max-w-md flex-col justify-center py-10 lg:py-0">
+        <select aria-label="Select language" value={language} onChange={(e) => setLanguage(e.target.value)} className="absolute right-0 top-4 rounded-lg border-0 bg-slate-100 px-3 py-2 text-xs font-semibold text-brand-navy outline-none">{languages.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}</select>
         <div className="mb-12 lg:hidden"><Brand /></div>
         <div className="rounded-2xl bg-white p-7 shadow-card sm:p-9">
           <div className="mb-8"><p className="text-sm font-semibold text-brand-orange">WELCOME BACK</p><h2 className="mt-2 text-3xl font-bold tracking-tight text-brand-navy">Sign in to your account</h2><p className="mt-2 text-sm text-brand-slate">Enter your details to access RouteCore.</p></div>
-          {!configured && <div className="mb-5 rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800">Add your Supabase credentials to <code>.env.local</code> to enable sign-in.</div>}
+          {!configured && <div className="mb-5 rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800">Add your Supabase credentials to <code>.env</code> to enable sign-in.</div>}
           {error && <div className="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
           <form onSubmit={submit} className="space-y-5">
             <label className="block text-sm font-semibold text-brand-navy">Email address<div className="relative mt-2"><Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-slate" size={18} /><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" className="input pl-11" /></div></label>

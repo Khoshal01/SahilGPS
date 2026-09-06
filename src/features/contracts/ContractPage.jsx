@@ -1,0 +1,528 @@
+// D:/Rayan Tech solution/TryGPS/src/features/contracts/ContractPage.jsx
+import React, { useState } from 'react';
+import { Download, Printer, FileText, Cpu, User, Users, Building2, Car, Sparkles, RotateCcw } from 'lucide-react';
+import { ContractDocument } from '../../components/ContractDocument';
+import { contractUi } from '../../lib/contractUi';
+import { downloadContractPdf, printContract } from '../../lib/contractPdf';
+
+export const INITIAL_CONTRACT = {
+  contract_number: 'AP001076',
+  language: 'fa',
+  starts_on: '1/9/2026',
+  expires_on: '1/9/2027',
+  contract_type: 'new',
+  contract_data: {
+    device_price: 3000,
+    service_fee: 2400,
+    total_amount: 5400,
+    total_amount_words: 'پنج هزار چهار صد',
+    imei: '861327082608014',
+    sim_number: '0703971379',
+    warranty: 'یک سال',
+    device_type: 'FMC920',
+    monitoring_hours: '24 ساعته',
+    coverage_area: 'سرتاسر کشور',
+    network_connection: '4G/3G/2G',
+    tracking_accuracy: 'کمتر از ۳ متر',
+    owner_name: 'گلاخان',
+    owner_phone: '0767032381',
+    nid: '1400-0400-09218',
+    owner_address: 'کابل',
+    driver_name: 'گلاخان',
+    driver_phone: '0767032381',
+    driver_route: 'چهار سمت',
+    driver_terminal: 'پلچرخی',
+    company_name: 'شرکت ترانسپورتی اصلاح',
+    company_owner: 'محیب',
+    company_phone: '0766810022',
+    company_address: 'کابل پلچرخی',
+    plate_number: '28887',
+    plate_issue: 'بس کابل',
+    vehicle_type: 'هایس جاپانی',
+    vehicle_model: '2014',
+    vehicle_color: 'سفید',
+    capacity: '15 نفری',
+    chassis_number: 'JTGJX02P8E0053744',
+    provider_name: 'منیژه',
+    provider_phone: '0711146222',
+    technician_name: 'نورالله',
+    is_speed_multiplexer_installed: 'ریلی نصب شد',
+    is_app_activated: 'بلی',
+    install_address: 'کابل',
+  },
+};
+
+export function ContractPage({ contract, setContract, readOnly = false, saved = false, uiLanguage = 'en' }) {
+  const ui = contractUi(uiLanguage);
+  const language = contract.language;
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [error, setError] = useState('');
+  const setLanguage = (value) => setContract(prev => ({ ...prev, language: value }));
+  const [isDownloading, setIsDownloading] = useState(false);
+  const d = contract.contract_data;
+
+  const updateContract = (field, value) => {
+    setContract((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const updateData = (field, value) => {
+    setContract((prev) => {
+      const updated = { ...prev.contract_data, [field]: value };
+      if (field === 'device_price' || field === 'service_fee') {
+        const p = field === 'device_price' ? Number(value || 0) : Number(prev.contract_data.device_price || 0);
+        const f = field === 'service_fee' ? Number(value || 0) : Number(prev.contract_data.service_fee || 0);
+        updated.total_amount = p + f;
+      }
+      return { ...prev, contract_data: updated };
+    });
+  };
+
+  const handleDownload = async () => {
+    try {
+      setError('');
+      setIsDownloading(true);
+      await downloadContractPdf(contract, {
+        elementId: 'contract-printable-document',
+        filename: `${contract.contract_number || 'AP001076'}-${contract.contract_data?.plate_number || 'contract'}-${language === 'fa' ? 'dari' : 'pashto'}.pdf`,
+      });
+    } catch (err) {
+      console.error(err);
+      setError(ui('خطا در دانلود PDF: ') + (err.message || 'Error'));
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    setIsPrinting(true); setError('');
+    try { await printContract(); }
+    catch (err) { setError(ui('خطا در چاپ: ') + err.message); }
+    finally { setIsPrinting(false); }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 p-4 sm:p-6" dir={uiLanguage === "en" ? "ltr" : "rtl"}>
+      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+      {/* Top Bar */}
+      <div className="mx-auto max-w-6xl mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-4 shadow-sm border border-slate-200">
+        <div>
+          <h1 className="text-base font-bold text-slate-900">{ui("ثبت و صدور قرارداد افغان پناه (GPS)")}</h1>
+          <p className="text-xs text-slate-500">{ui("معلومات را وارد کرده و دکمه دریافت فایل PDF را کلیک کنید.")}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs">{ui("زبان سند")}</span>
+          <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs">
+            <button
+              disabled={readOnly} onClick={() => { setLanguage('fa'); updateContract('language', 'fa'); }}
+              className={`rounded-md px-3 py-1 font-bold ${language === 'fa' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+            >{ui("دری")}</button>
+            <button
+              disabled={readOnly} onClick={() => { setLanguage('ps'); updateContract('language', 'ps'); }}
+              className={`rounded-md px-3 py-1 font-bold ${language === 'ps' ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-600'}`}
+            >{ui("پښتو")}</button>
+          </div>
+
+          <button
+            disabled={!saved || isPrinting || isDownloading} onClick={handlePrint}
+            className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+          >
+            <Printer size={15} />
+            <span>{isPrinting ? ui('در حال چاپ...') : ui('چاپ (Print)')}</span>
+          </button>
+
+          <button
+            onClick={handleDownload}
+            disabled={isDownloading || isPrinting || !saved}
+            className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-red-700 disabled:opacity-50"
+          >
+            <Download size={15} />
+            <span>{isDownloading ? ui("در حال ایجاد فایل...") : ui("دریافت فایل قرارداد (PDF)")}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Input Form */}
+      <fieldset disabled={readOnly} className="mx-auto max-w-6xl space-y-5">
+        {/* Section 1 */}
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <h2 className="text-sm font-bold text-slate-900 border-b pb-2 mb-3">{ui("۱. مشخصات و پرداخت‌های مالی قرارداد")}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label className="block font-semibold mb-1">{ui("نمبر مسلسل قرارداد")}</label>
+              <input
+                type="text"
+                placeholder={ui("خودکار / Automatic")} value={contract.contract_number}
+                onChange={(e) => updateContract('contract_number', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("نوعیت قرارداد")}</label>
+              <select
+                value={contract.contract_type}
+                onChange={(e) => updateContract('contract_type', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              >
+                <option value="new">{ui("جدید (New)")}</option>
+                <option value="renewal">{ui("تمدیدی (Renewal)")}</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("تاریخ آغاز")}</label>
+              <input
+                type="date"
+                value={contract.starts_on}
+                onChange={(e) => updateContract('starts_on', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("تاریخ ختم")}</label>
+              <input
+                type="date"
+                value={contract.expires_on}
+                onChange={(e) => updateContract('expires_on', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("قیمت دستگاه (افغانی)")}</label>
+              <input
+                type="number"
+                value={d.device_price}
+                onChange={(e) => updateData('device_price', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("فیس خدمات ۱۲ ماهه")}</label>
+              <input
+                type="number"
+                value={d.service_fee}
+                onChange={(e) => updateData('service_fee', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("مجموعه به عدد")}</label>
+              <input
+                type="number"
+                value={d.total_amount}
+                onChange={(e) => updateData('total_amount', e.target.value)}
+                className="w-full border p-2 rounded-md font-bold text-emerald-700"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("مجموعه به حروف")}</label>
+              <input
+                type="text"
+                value={d.total_amount_words}
+                onChange={(e) => updateData('total_amount_words', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Section 2: GPS Device */}
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <h2 className="text-sm font-bold text-slate-900 border-b pb-2 mb-3">{ui("۲. مشخصات آله ردیاب (G.P.S)")}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label className="block font-semibold mb-1">{ui("نمبر IMEI")}</label>
+              <input
+                type="text"
+                value={d.imei}
+                onChange={(e) => updateData('imei', e.target.value)}
+                className="w-full border p-2 rounded-md font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("شماره سیم‌کارت")}</label>
+              <input
+                type="text"
+                value={d.sim_number}
+                onChange={(e) => updateData('sim_number', e.target.value)}
+                className="w-full border p-2 rounded-md font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("مدت گرانتی")}</label>
+              <input
+                type="text"
+                value={d.warranty}
+                onChange={(e) => updateData('warranty', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("نوعیت آله (دستگاه)")}</label>
+              <input
+                type="text"
+                value={d.device_type}
+                onChange={(e) => updateData('device_type', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Section 3: Customer, Driver, Company */}
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <h2 className="text-sm font-bold text-slate-900 border-b pb-2 mb-3">{ui("۳. مشخصات مالک واسطه، راننده و شرکت ترانسپورتی")}</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            {/* Owner */}
+            <div className="p-3 bg-slate-50 rounded-lg space-y-2 border">
+              <span className="font-bold text-blue-800 block border-b pb-1">{ui("مالک واسطه")}</span>
+              <div>
+                <label className="block font-semibold mb-1">{ui("اسم مالک")}</label>
+                <input
+                  type="text"
+                  value={d.owner_name}
+                  onChange={(e) => updateData('owner_name', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">{ui("شماره تماس")}</label>
+                <input
+                  type="text"
+                  value={d.owner_phone}
+                  onChange={(e) => updateData('owner_phone', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">{ui("نمبر تذکره")}</label>
+                <input
+                  type="text"
+                  value={d.nid}
+                  onChange={(e) => updateData('nid', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">{ui("آدرس")}</label>
+                <input
+                  type="text"
+                  value={d.owner_address}
+                  onChange={(e) => updateData('owner_address', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white"
+                />
+              </div>
+            </div>
+
+            {/* Driver */}
+            <div className="p-3 bg-slate-50 rounded-lg space-y-2 border">
+              <span className="font-bold text-indigo-800 block border-b pb-1">{ui("راننده واسطه")}</span>
+              <div>
+                <label className="block font-semibold mb-1">{ui("اسم راننده")}</label>
+                <input
+                  type="text"
+                  value={d.driver_name}
+                  onChange={(e) => updateData('driver_name', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">{ui("شماره تماس")}</label>
+                <input
+                  type="text"
+                  value={d.driver_phone}
+                  onChange={(e) => updateData('driver_phone', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">{ui("خط سیر (لین)")}</label>
+                <input
+                  type="text"
+                  value={d.driver_route}
+                  onChange={(e) => updateData('driver_route', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">{ui("ترمینل / هډه")}</label>
+                <input
+                  type="text"
+                  value={d.driver_terminal}
+                  onChange={(e) => updateData('driver_terminal', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white"
+                />
+              </div>
+            </div>
+
+            {/* Company */}
+            <div className="p-3 bg-slate-50 rounded-lg space-y-2 border">
+              <span className="font-bold text-amber-800 block border-b pb-1">{ui("شرکت ترانسپورتی")}</span>
+              <div>
+                <label className="block font-semibold mb-1">{ui("اسم شرکت")}</label>
+                <input
+                  type="text"
+                  value={d.company_name}
+                  onChange={(e) => updateData('company_name', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">{ui("مسؤل شرکت")}</label>
+                <input
+                  type="text"
+                  value={d.company_owner}
+                  onChange={(e) => updateData('company_owner', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">{ui("شماره تماس شرکت")}</label>
+                <input
+                  type="text"
+                  value={d.company_phone}
+                  onChange={(e) => updateData('company_phone', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">{ui("آدرس شرکت")}</label>
+                <input
+                  type="text"
+                  value={d.company_address}
+                  onChange={(e) => updateData('company_address', e.target.value)}
+                  className="w-full border p-1.5 rounded-md bg-white"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 4: Vehicle */}
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <h2 className="text-sm font-bold text-slate-900 border-b pb-2 mb-3">{ui("۴. مشخصات تخنیکی واسطه نقلیه")}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label className="block font-semibold mb-1">{ui("نمبر پلیت")}</label>
+              <input
+                type="text"
+                value={d.plate_number}
+                onChange={(e) => updateData('plate_number', e.target.value)}
+                className="w-full border p-2 rounded-md font-bold font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("محل صدور و نوعیت پلیت")}</label>
+              <input
+                type="text"
+                value={d.plate_issue}
+                onChange={(e) => updateData('plate_issue', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("نوعیت واسطه")}</label>
+              <input
+                type="text"
+                value={d.vehicle_type}
+                onChange={(e) => updateData('vehicle_type', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("مودل واسطه")}</label>
+              <input
+                type="text"
+                value={d.vehicle_model}
+                onChange={(e) => updateData('vehicle_model', e.target.value)}
+                className="w-full border p-2 rounded-md font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("رنگ واسطه")}</label>
+              <input
+                type="text"
+                value={d.vehicle_color}
+                onChange={(e) => updateData('vehicle_color', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("ظرفیت (چوکی) / وزن")}</label>
+              <input
+                type="text"
+                value={d.capacity}
+                onChange={(e) => updateData('capacity', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block font-semibold mb-1">{ui("نمبر شاسی واسطه")}</label>
+              <input
+                type="text"
+                value={d.chassis_number}
+                onChange={(e) => updateData('chassis_number', e.target.value)}
+                className="w-full border p-2 rounded-md font-mono uppercase"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Section 5: Technician & Installation */}
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <h2 className="text-sm font-bold text-slate-900 border-b pb-2 mb-3">{ui("۵. تکنیشن و محل نصب")}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="block font-semibold mb-1">{ui("اسم تکنیشن / نصب‌کننده")}</label>
+              <input
+                type="text"
+                value={d.technician_name}
+                onChange={(e) => updateData('technician_name', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("قید سرعت واسطه (Multiplexer)")}</label>
+              <input
+                type="text"
+                value={d.is_speed_multiplexer_installed}
+                onChange={(e) => updateData('is_speed_multiplexer_installed', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{ui("آدرس محل نصب آله")}</label>
+              <input
+                type="text"
+                value={d.install_address}
+                onChange={(e) => updateData('install_address', e.target.value)}
+                className="w-full border p-2 rounded-md"
+              />
+            </div>
+          </div>
+        </div>
+
+      </fieldset>
+        {/* Bottom Big Button */}
+        <div className="text-center pb-8 pt-2">
+          <button
+            onClick={handleDownload}
+            disabled={isDownloading || isPrinting || !saved}
+            className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-8 py-3.5 text-sm font-bold text-white shadow-lg hover:bg-red-700 active:scale-95 disabled:opacity-50 transition-all cursor-pointer"
+          >
+            <Download size={18} />
+            <span>{isDownloading ? ui("در حال تهیه سند...") : ui("دریافت فایل قرارداد (PDF)")}</span>
+          </button>
+        </div>
+      {/* Printable document used by PDF export */}
+      <div className="contract-print-host pointer-events-none fixed -left-[9999px] top-0 w-[1092px]">
+        <ContractDocument
+          id="contract-printable-document"
+          contract={contract}
+          language={language}
+        />
+      </div>
+    </div>
+  );
+}
+
+export default ContractPage;

@@ -5,6 +5,7 @@ import Dashboard from './features/dashboard/Dashboard'
 import CustomerPage from './features/customers/CustomerPage'
 import CompanyPage from './features/companies/CompanyPage'
 import VendorPage from './features/vendors/VendorPage'
+import ContractPage from './features/contracts/ContractManager'
 import { translate } from './lib/i18n'
 
 export default function App() {
@@ -32,5 +33,6 @@ export default function App() {
   }
 
   const logout = async () => { if (supabase) await supabase.auth.signOut(); setUser(null) }
-  return user ? <Dashboard user={user} onLogout={logout} language={language} setLanguage={setLanguage} t={t}>{(page) => page === 'customers' ? <CustomerPage t={t} /> : page === 'companies' ? <CompanyPage t={t} /> : <VendorPage t={t} />}</Dashboard> : <LoginPage onLogin={login} error={error} loading={loading} configured={Boolean(supabase)} language={language} setLanguage={setLanguage} />
+  return user ? <Dashboard user={user} onLogout={logout} language={language} setLanguage={setLanguage} t={t}>{(page) => page === 'customers' ? <CustomerPage t={t} /> : page === 'companies' ? <CompanyPage t={t} /> : page === 'vendors' ? <VendorPage t={t} /> : <ContractPage language={language} />}</Dashboard> : <LoginPage onLogin={login} error={error} loading={loading} configured={Boolean(supabase)} language={language} setLanguage={setLanguage} />
 }
+

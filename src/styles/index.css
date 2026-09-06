@@ -15,4 +15,44 @@
   .primary-button { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600; }
   .secondary-button { @apply rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-brand-navy transition hover:bg-slate-50; }
   .icon-button { @apply rounded-lg p-2 text-brand-slate transition hover:bg-slate-100 hover:text-brand-navy; }
+  .section-heading { @apply border-b border-slate-200 pb-2 text-base font-bold text-brand-navy; }
 }
+.contract-document { font-family: Arial, sans-serif !important; }
+.contract-document .contract-color-row {
+  box-sizing: border-box;
+  display: block;
+  min-height: 28px;
+  padding: 5px 10px;
+  line-height: 18px;
+  font-size: 12px;
+  letter-spacing: normal;
+  text-align: center;
+  white-space: normal;
+}
+.contract-document .contract-banner { display: flex; align-items: center; gap: 12px; min-height: 34px; }
+.contract-document td { vertical-align: middle; overflow-wrap: anywhere; }
+@media print {
+  @page { size: A4 landscape; margin: 4mm; }
+  body * { visibility: hidden; }
+  .contract-print-host, .contract-print-host * { visibility: visible; }
+  .contract-print-host { position: absolute !important; left: 0 !important; top: 0 !important; width: 289mm !important; }
+  .contract-page { break-after: page; box-shadow: none; }
+  .contract-page:last-child { break-after: auto; }
+}
+
+.contract-document .contract-field-row {
+  direction: rtl;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 8px;
+  text-align: right;
+  height: auto;
+  min-height: 24px;
+}
+.contract-document .contract-field-row > :first-child { flex-shrink: 0; }
+.contract-document .contract-field-row > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.contract-document .contract-field-row > .font-mono { direction: ltr; }

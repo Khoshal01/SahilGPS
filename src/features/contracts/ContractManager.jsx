@@ -1,0 +1,86 @@
+import { flushSync } from 'react-dom';
+import { downloadContractPdf } from '../../lib/contractPdf';
+import { contractUi } from '../../lib/contractUi';
+import React, { useEffect, useRef, useState } from 'react';
+import ContractPage, { INITIAL_CONTRACT } from './ContractPage';
+import { contractPayload, insertContract, listContracts, matchesContract } from '../../lib/contracts';
+
+const blank = () => ({ contract_number: '', language: 'fa', starts_on: new Date().toISOString().slice(0, 10), expires_on: '', contract_type: 'new', contract_data: Object.fromEntries(Object.keys(INITIAL_CONTRACT.contract_data).map(key => [key, ''])) });
+export default function ContractManager({ language = 'en' }) {
+  const ui = contractUi(language);
+  const editorRef = useRef(null);
+  const [downloading, setDownloading] = useState(false);
+  const downloadLock = useRef(false);
+  const showEditor = () => requestAnimationFrame(() => { editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); editorRef.current?.focus({ preventScroll: true }); });
+  const [records, setRecords] = useState([]), [query, setQuery] = useState('');
+  const [contract, setContract] = useState(blank), [mode, setMode] = useState('new'), [parent, setParent] = useState(null);
+  const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [notice, setNotice] = useState('');
+  const lock = useRef(false);
+  const refresh = async () => {
+    setLoading(true); setNotice('');
+    try { setRecords(await listContracts()); } catch (error) { setNotice(ui(error.message)); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { refresh(); }, []);
+  const open = (record, action, scroll = true) => {
+    if (scroll) showEditor();
+    setParent(record); setMode(action); setNotice('');
+    setContract({ ...record, contract_number: action === 'view' ? record.contract_number : '',
+      contract_type: action === 'renewal' ? 'renewal' : record.contract_data.contract_type || (record.parent_contract_id ? 'renewal' : 'new'),
+      starts_on: action === 'renewal' ? record.expires_on : record.starts_on,
+      expires_on: action === 'renewal' ? '' : record.expires_on,
+      contract_data: { ...blank().contract_data, ...record.contract_data },
+    });
+  };
+  const save = async () => {
+    if (lock.current) return;
+    lock.current = true; setSaving(true); setNotice('');
+    try {
+      const saved = await insertContract(contractPayload(contract, mode, parent));
+      setRecords(previous => [saved, ...previous]); open(saved, 'view');
+      setNotice(ui("قرارداد ذخیره شد. نسخه‌های قبلی محفوظ است. / Saved; previous contracts are preserved."));
+    } catch (error) { setNotice(ui(error.message)); }
+    finally { lock.current = false; setSaving(false); }
+  };
+  const download = async (record) => {
+    if (downloadLock.current) return;
+    downloadLock.current = true; setDownloading(true);
+    try {
+      flushSync(() => open(record, 'view', false));
+      await downloadContractPdf(record, { filename: `${record.contract_number}.pdf` });
+    } catch (error) { setNotice(ui("خطا در دانلود PDF: ") + error.message); }
+    finally { downloadLock.current = false; setDownloading(false); }
+  };
+  const filtered = records.filter(record => matchesContract(record, query));
+  return <div dir={language === "en" ? "ltr" : "rtl"}>
+    <section className="rounded-xl border bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-bold">{ui("همه قراردادها / All contracts")} ({records.length})</h1>
+        <button className="primary-button" disabled={saving || downloading} onClick={() => { setContract(blank()); setMode('new'); setParent(null); setNotice(''); showEditor(); }}>{ui("قرارداد جدید / New contract")}</button>
+      </div>
+      <label className="mt-4 block text-sm font-semibold">{ui("جستجوی مشتری و قرارداد / Search customer or contract")}<input type="search" className="input mt-2 px-4" value={query} onChange={e => setQuery(e.target.value)} placeholder={ui("نام، تماس، تذکره، پلیت یا نمبر قرارداد")} />
+      </label>
+      <p className="my-3 text-sm text-slate-500">{ui("هر ویرایش یا تمدید با نمبر جدید ذخیره می‌شود. قرارداد قبلی محفوظ می‌ماند.")}</p>
+      <div className="max-h-96 overflow-auto"><table className="w-full min-w-[900px] text-start text-sm">
+        <thead className="bg-slate-100"><tr>{[ui("قرارداد"), ui("مشتری"), ui("پلیت"), ui("آغاز / ختم"), ui("نوعیت"), ui("قرارداد قبلی"), ui("عملیات")].map(label => <th className="p-3" key={label}>{label}</th>)}</tr></thead>
+        <tbody>{filtered.map(record => <tr key={record.id} className="border-b">
+          <td className="p-3" dir="ltr">{record.contract_number}</td>
+          <td className="p-3">{record.contract_data.owner_name}<div className="text-xs text-slate-500">{record.contract_data.owner_phone}</div></td>
+          <td className="p-3">{record.contract_data.plate_number}</td>
+          <td className="p-3" dir="ltr">{record.starts_on}<br />{record.expires_on}</td>
+          <td className="p-3">{record.contract_data.history_action === 'edit' ? ui("ویرایش") : record.contract_data.contract_type === 'renewal' || record.parent_contract_id ? ui("تمدید") : ui("جدید")}</td>
+          <td className="p-3">{records.find(item => item.id === record.parent_contract_id)?.contract_number || '—'}</td>
+          <td className="p-3"><div className="flex gap-2">{[['view', ui("مشاهده")], ['edit', ui("ویرایش")], ['renewal', ui("تمدید")]].map(([action, label]) => <button disabled={saving || downloading} className="secondary-button whitespace-nowrap" key={action} onClick={() => open(record, action)}>{label}</button>)}<button disabled={saving || downloading} className="secondary-button whitespace-nowrap" onClick={() => download(record)}>{downloading ? ui("در حال ایجاد فایل...") : ui("دریافت PDF")}</button></div></td>
+        </tr>)}</tbody>
+      </table>{loading ? <p className="p-6 text-center">{ui("در حال بارگذاری...")}</p> : !filtered.length && <p className="p-6 text-center">{ui("قراردادی یافت نشد.")}</p>}</div>
+      <button className="mt-3 text-sm text-blue-700" onClick={refresh} disabled={loading}>{ui("تازه‌سازی / Refresh")}</button>
+    </section>
+    {notice && <p role="status" className="my-4 rounded-lg border border-orange-200 bg-orange-50 p-4">{notice}</p>}
+    <div ref={editorRef} tabIndex={-1} className="my-4 flex flex-wrap items-center gap-3 outline-none">
+      <strong>{mode === 'view' ? ui("مشاهده قرارداد") : mode === 'edit' ? ui("ویرایش به عنوان نسخه جدید") : mode === 'renewal' ? ui("تمدید قرارداد") : ui("قرارداد جدید")}{parent && ` — ${parent.contract_number}`}</strong>
+      {mode !== 'view' && <button className="primary-button disabled:opacity-50" disabled={saving || downloading} onClick={save}>{saving ? ui("در حال ذخیره...") : ui("ذخیره قرارداد / Save contract")}</button>}
+      {mode !== 'view' && <span className="text-sm text-slate-500">{ui("قبل از دریافت PDF قرارداد را ذخیره کنید.")}</span>}
+    </div>
+    <ContractPage uiLanguage={language} contract={contract} setContract={setContract} readOnly={mode === 'view' || saving || downloading} saved={mode === 'view'} />
+  </div>;
+}

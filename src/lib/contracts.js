@@ -1,0 +1,36 @@
+import { supabase } from './supabase';
+
+export const normalizeSearch = (value) => String(value ?? '').toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g, c => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).trim();
+export function matchesContract(contract, query) {
+  const d = contract.contract_data || {};
+  const text = normalizeSearch([contract.contract_number, d.owner_name, d.owner_phone, d.nid, d.driver_name, d.driver_phone, d.company_name, d.plate_number, d.imei].join(' '));
+  return normalizeSearch(query).split(/\s+/).every(term => text.includes(term));
+}
+export function contractPayload(contract, mode, parent) {
+  if (!contract.contract_data.owner_name?.trim()) throw new Error('نام مالک ضروری است.');
+  const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+  if (!validDate(contract.starts_on) || !validDate(contract.expires_on) || contract.expires_on <= contract.starts_on) throw new Error('تاریخ ختم باید بعد از تاریخ آغاز باشد.');
+  const payload = {
+    language: contract.language, starts_on: contract.starts_on, expires_on: contract.expires_on,
+    parent_contract_id: parent?.id || null,
+    contract_data: { ...contract.contract_data, contract_type: contract.contract_type, history_action: mode },
+  };
+  if (contract.contract_number?.trim()) payload.contract_number = contract.contract_number.trim();
+  return payload;
+}
+export async function listContracts() {
+  if (!supabase) throw new Error('اتصال به دیتابیس تنظیم نشده است.');
+  const rows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await supabase.from('contracts').select('*').order('created_at', { ascending: false }).order('id').range(offset, offset + 999);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
+}
+export async function insertContract(payload) {
+  if (!supabase) throw new Error('اتصال به دیتابیس تنظیم نشده است.');
+  const { data, error } = await supabase.from('contracts').insert(payload).select().single();
+  if (error) throw error;
+  return data;
+}

@@ -8,6 +8,7 @@ import VendorPage from './features/vendors/VendorPage'
 import ContractPage from './features/contracts/ContractManager'
 import BranchPage from './features/branches/BranchPage'
 import TechnicianPage from './features/technicians/TechnicianPage'
+import EmployeePage from './features/employees/EmployeePage'
 import { translate } from './lib/i18n'
 
 export default function App() {
@@ -35,6 +36,6 @@ export default function App() {
   }
 
   const logout = async () => { if (supabase) await supabase.auth.signOut(); setUser(null) }
-  return user ? <Dashboard user={user} onLogout={logout} language={language} setLanguage={setLanguage} t={t}>{(page) => page === 'customers' ? <CustomerPage t={t} /> : page === 'companies' ? <CompanyPage t={t} /> : page === 'vendors' ? <VendorPage t={t} /> : page === 'contracts' ? <ContractPage language={language} /> : page === 'branches' ? <BranchPage t={t} /> : <TechnicianPage t={t} />}</Dashboard> : <LoginPage onLogin={login} error={error} loading={loading} configured={Boolean(supabase)} language={language} setLanguage={setLanguage} />
+  return user ? <Dashboard user={user} onLogout={logout} language={language} setLanguage={setLanguage} t={t}>{(page) => page === 'customers' ? <CustomerPage t={t} /> : page === 'companies' ? <CompanyPage t={t} /> : page === 'vendors' ? <VendorPage t={t} /> : page === 'contracts' ? <ContractPage language={language} /> : page === 'branches' ? <BranchPage t={t} /> : page === 'technicians' ? <TechnicianPage t={t} /> : <EmployeePage t={t} />}</Dashboard> : <LoginPage onLogin={login} error={error} loading={loading} configured={Boolean(supabase)} language={language} setLanguage={setLanguage} />
 }
 

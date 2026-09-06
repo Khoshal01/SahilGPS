@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bell, Building2, ChevronDown, FileText, Globe2, LogOut, Menu, Store, Users, X } from 'lucide-react'
+import { Bell, Building2, ChevronDown, FileText, GitBranch, Globe2, LogOut, Menu, Store, Users, Wrench, X } from 'lucide-react'
 import Brand from '../../components/Brand'
 import { languages } from '../../lib/i18n'
 import DashboardOverview from './DashboardOverview'
@@ -8,7 +8,7 @@ export default function Dashboard({ user, onLogout, language, setLanguage, t, ch
   const [open, setOpen] = useState(false)
   const [page, setPage] = useState('dashboard')
   const content = typeof children === 'function' ? children(page) : children
-  const nav = [{ id: 'customers', label: t.customers, icon: Users }, { id: 'companies', label: t.transportation, icon: Building2 }, { id: 'vendors', label: t.vendors, icon: Store }, { id: 'contracts', label: t.contracts || 'Contracts', icon: FileText }]
+  const nav = [{ id: 'customers', label: t.customers, icon: Users }, { id: 'companies', label: t.transportation, icon: Building2 }, { id: 'vendors', label: t.vendors, icon: Store }, { id: 'contracts', label: t.contracts || 'Contracts', icon: FileText }, { id: 'branches', label: t.branches || 'Branches', icon: GitBranch }, { id: 'technicians', label: t.technicians || 'Technicians', icon: Wrench }]
   return <div className="min-h-screen bg-brand-surface" dir={languages.find((item) => item.code === language)?.dir}>
     <aside className={`fixed inset-y-0 left-0 z-30 flex w-72 flex-col bg-brand-navy p-5 transition-transform lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}><button aria-label={t.dashboard} onClick={() => { setPage('dashboard'); setOpen(false) }} className="rounded-xl px-2 py-1 text-left transition hover:bg-white/5"><Brand light /></button><nav className="mt-12">{nav.map(({ id, label, icon: Icon }) => <button key={id} onClick={() => { setPage(id); setOpen(false) }} className={`sidebar-link w-full ${page === id ? 'active' : ''}`}><Icon size={19} /> {label}</button>)}</nav><div className="mt-auto border-t border-white/10 pt-4"><button onClick={onLogout} className="sidebar-link w-full text-slate-300 hover:text-white"><LogOut size={19} /> {t.signOut}</button></div></aside>
     {open && <button aria-label="Close menu" onClick={() => setOpen(false)} className="fixed inset-0 z-20 bg-slate-950/40 lg:hidden" />}

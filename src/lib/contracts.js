@@ -11,7 +11,7 @@ export function contractPayload(contract, mode, parent) {
   const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
   if (!validDate(contract.starts_on) || !validDate(contract.expires_on) || contract.expires_on <= contract.starts_on) throw new Error('تاریخ ختم باید بعد از تاریخ آغاز باشد.');
   const payload = {
-    language: contract.language, starts_on: contract.starts_on, expires_on: contract.expires_on,
+    language: contract.language, starts_on: contract.starts_on, expires_on: contract.expires_on, technician_id: contract.technician_id || null,
     parent_contract_id: parent?.id || null,
     contract_data: { ...contract.contract_data, contract_type: contract.contract_type, history_action: mode },
   };

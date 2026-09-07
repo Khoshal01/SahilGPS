@@ -52,7 +52,7 @@ export const INITIAL_CONTRACT = {
   },
 };
 
-export function ContractPage({ contract, setContract, readOnly = false, saved = false, uiLanguage = 'en' }) {
+export function ContractPage({ contract, setContract, references = { owners: [], technicians: [], companies: [] }, readOnly = false, saved = false, uiLanguage = 'en' }) {
   const ui = contractUi(uiLanguage);
   const language = contract.language;
   const [isPrinting, setIsPrinting] = useState(false);
@@ -60,6 +60,9 @@ export function ContractPage({ contract, setContract, readOnly = false, saved = 
   const setLanguage = (value) => setContract(prev => ({ ...prev, language: value }));
   const [isDownloading, setIsDownloading] = useState(false);
   const d = contract.contract_data;
+  const selectOwner = (id) => { const owner = references.owners.find(item => item.id === id); if (!owner) return; setContract(prev => ({ ...prev, contract_data: { ...prev.contract_data, customer_id: owner.id, owner_name: owner.full_name, owner_phone: owner.phone_number, nid: owner.nid, owner_address: owner.province } })); };
+  const selectTechnician = (id) => { const technician = references.technicians.find(item => item.id === id); if (!technician) return; setContract(prev => ({ ...prev, technician_id: technician.id, contract_data: { ...prev.contract_data, technician_name: technician.full_name } })); };
+  const selectCompany = (id) => { const company = references.companies.find(item => item.id === id); if (!company) return; setContract(prev => ({ ...prev, contract_data: { ...prev.contract_data, transportation_company_id: company.id, company_name: company.name, company_owner: company.company_owner || '', company_phone: company.phone_number || '', company_address: company.address || '' } })); };
 
   const updateContract = (field, value) => {
     setContract((prev) => ({ ...prev, [field]: value }));
@@ -72,6 +75,7 @@ export function ContractPage({ contract, setContract, readOnly = false, saved = 
         const p = field === 'device_price' ? Number(value || 0) : Number(prev.contract_data.device_price || 0);
         const f = field === 'service_fee' ? Number(value || 0) : Number(prev.contract_data.service_fee || 0);
         updated.total_amount = p + f;
+        updated.total_amount_number = String(p + f);
       }
       return { ...prev, contract_data: updated };
     });
@@ -208,8 +212,8 @@ export function ContractPage({ contract, setContract, readOnly = false, saved = 
               <label className="block font-semibold mb-1">{ui("مجموعه به عدد")}</label>
               <input
                 type="number"
-                value={d.total_amount}
-                onChange={(e) => updateData('total_amount', e.target.value)}
+                value={d.total_amount_number}
+                onChange={(e) => updateData('total_amount_number', e.target.value)}
                 className="w-full border p-2 rounded-md font-bold text-emerald-700"
               />
             </div>
@@ -277,12 +281,7 @@ export function ContractPage({ contract, setContract, readOnly = false, saved = 
               <span className="font-bold text-blue-800 block border-b pb-1">{ui("مالک واسطه")}</span>
               <div>
                 <label className="block font-semibold mb-1">{ui("اسم مالک")}</label>
-                <input
-                  type="text"
-                  value={d.owner_name}
-                  onChange={(e) => updateData('owner_name', e.target.value)}
-                  className="w-full border p-1.5 rounded-md bg-white"
-                />
+                <select disabled={readOnly} value={d.customer_id || ''} onChange={(e) => selectOwner(e.target.value)} className="w-full border p-1.5 rounded-md bg-white"><option value="">{ui("انتخاب مالک / Select owner")}</option>{references.owners.map(owner => <option key={owner.id} value={owner.id}>{owner.full_name} — {owner.phone_number}</option>)}</select>
               </div>
               <div>
                 <label className="block font-semibold mb-1">{ui("شماره تماس")}</label>
@@ -359,12 +358,7 @@ export function ContractPage({ contract, setContract, readOnly = false, saved = 
               <span className="font-bold text-amber-800 block border-b pb-1">{ui("شرکت ترانسپورتی")}</span>
               <div>
                 <label className="block font-semibold mb-1">{ui("اسم شرکت")}</label>
-                <input
-                  type="text"
-                  value={d.company_name}
-                  onChange={(e) => updateData('company_name', e.target.value)}
-                  className="w-full border p-1.5 rounded-md bg-white"
-                />
+                <select disabled={readOnly} value={d.transportation_company_id || ''} onChange={(e) => selectCompany(e.target.value)} className="w-full border p-1.5 rounded-md bg-white"><option value="">{ui("انتخاب شرکت / Select company")}</option>{references.companies.map(company => <option key={company.id} value={company.id}>{company.name}</option>)}</select>
               </div>
               <div>
                 <label className="block font-semibold mb-1">{ui("مسؤل شرکت")}</label>
@@ -473,12 +467,7 @@ export function ContractPage({ contract, setContract, readOnly = false, saved = 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div>
               <label className="block font-semibold mb-1">{ui("اسم تکنیشن / نصب‌کننده")}</label>
-              <input
-                type="text"
-                value={d.technician_name}
-                onChange={(e) => updateData('technician_name', e.target.value)}
-                className="w-full border p-2 rounded-md"
-              />
+              <select disabled={readOnly} value={contract.technician_id || ''} onChange={(e) => selectTechnician(e.target.value)} className="w-full border p-2 rounded-md"><option value="">{ui("انتخاب تکنیشن / Select technician")}</option>{references.technicians.map(technician => <option key={technician.id} value={technician.id}>{technician.full_name} ({technician.technician_code})</option>)}</select>
             </div>
             <div>
               <label className="block font-semibold mb-1">{ui("قید سرعت واسطه (Multiplexer)")}</label>
@@ -501,6 +490,16 @@ export function ContractPage({ contract, setContract, readOnly = false, saved = 
           </div>
         </div>
 
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+          <h2 className="text-sm font-bold text-slate-900 border-b pb-2 mb-3">{ui("۶. معلومات تکمیلی سند")}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            {[
+              ['contract_start_status', ui('وضعیت شروع قرارداد')], ['monitoring_hours', ui('نظارت و کنترول')], ['coverage_area', ui('ساحه پوشش')], ['network_connection', ui('اتصال شبکه')], ['tracking_accuracy', ui('دقت ردیابی')], ['provider_name', ui('نام مسؤل شرکت')], ['provider_phone', ui('شماره تماس شرکت')], ['provider_address', ui('آدرس دفتر شرکت')], ['provider_date', ui('تاریخ شرکت')], ['is_app_activated', ui('فعال‌سازی اپلیکیشن')], ['technician_date', ui('تاریخ تکنیشن')], ['inspector_name', ui('نام بررسی‌کننده')], ['inspector_role', ui('وظیفه بررسی‌کننده')], ['inspector_date', ui('تاریخ بررسی‌کننده')], ['system_approver_name', ui('نام و وظیفه تأییدکننده سیستم')], ['system_approver_date', ui('تاریخ تأییدکننده سیستم')],
+            ].map(([field, label]) => <label key={field} className="block font-semibold">{label}<input type={field.includes('date') ? 'date' : 'text'} value={d[field] || ''} onChange={(e) => updateData(field, e.target.value)} className="mt-1 w-full border p-2 rounded-md font-normal" /></label>)}
+            <label className="flex items-center gap-2 rounded-md border p-2 font-semibold"><input type="checkbox" checked={Boolean(d.app_tracking_online)} onChange={(e) => updateData('app_tracking_online', e.target.checked)} />{ui('ردیابی آنلاین با اپلیکیشن')}</label>
+            <label className="flex items-center gap-2 rounded-md border p-2 font-semibold"><input type="checkbox" checked={Boolean(d.sms_tracking_offline)} onChange={(e) => updateData('sms_tracking_offline', e.target.checked)} />{ui('ردیابی آفلاین با SMS')}</label>
+          </div>
+        </div>
       </fieldset>
         {/* Bottom Big Button */}
         <div className="text-center pb-8 pt-2">

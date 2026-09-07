@@ -4,6 +4,7 @@ import { contractUi } from '../../lib/contractUi';
 import React, { useEffect, useRef, useState } from 'react';
 import ContractPage, { INITIAL_CONTRACT } from './ContractPage';
 import { contractPayload, insertContract, listContracts, matchesContract } from '../../lib/contracts';
+import { supabase } from '../../lib/supabase';
 
 const blank = () => ({ contract_number: '', language: 'fa', starts_on: new Date().toISOString().slice(0, 10), expires_on: '', contract_type: 'new', contract_data: Object.fromEntries(Object.keys(INITIAL_CONTRACT.contract_data).map(key => [key, ''])) });
 export default function ContractManager({ language = 'en' }) {
@@ -13,6 +14,7 @@ export default function ContractManager({ language = 'en' }) {
   const downloadLock = useRef(false);
   const showEditor = () => requestAnimationFrame(() => { editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); editorRef.current?.focus({ preventScroll: true }); });
   const [records, setRecords] = useState([]), [query, setQuery] = useState('');
+  const [references, setReferences] = useState({ owners: [], technicians: [], companies: [] });
   const [contract, setContract] = useState(blank), [mode, setMode] = useState('new'), [parent, setParent] = useState(null);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [notice, setNotice] = useState('');
   const lock = useRef(false);
@@ -21,7 +23,16 @@ export default function ContractManager({ language = 'en' }) {
     try { setRecords(await listContracts()); } catch (error) { setNotice(ui(error.message)); }
     finally { setLoading(false); }
   };
-  useEffect(() => { refresh(); }, []);
+  const refreshReferences = async () => {
+    if (!supabase) return;
+    const [customers, technicians, companies] = await Promise.all([
+      supabase.from('customers').select('id, full_name, phone_number, nid, province, customer_role').eq('customer_role', 'owner').order('full_name'),
+      supabase.from('technicians').select('id, technician_code, full_name, status').eq('status', 'active').order('full_name'),
+      supabase.from('transportation_companies').select('id, name, company_owner, phone_number, address').order('name'),
+    ]);
+    setReferences({ owners: customers.data || [], technicians: technicians.data || [], companies: companies.data || [] });
+  };
+  useEffect(() => { refresh(); refreshReferences(); }, []);
   const open = (record, action, scroll = true) => {
     if (scroll) showEditor();
     setParent(record); setMode(action); setNotice('');
@@ -81,6 +92,6 @@ export default function ContractManager({ language = 'en' }) {
       {mode !== 'view' && <button className="primary-button disabled:opacity-50" disabled={saving || downloading} onClick={save}>{saving ? ui("در حال ذخیره...") : ui("ذخیره قرارداد / Save contract")}</button>}
       {mode !== 'view' && <span className="text-sm text-slate-500">{ui("قبل از دریافت PDF قرارداد را ذخیره کنید.")}</span>}
     </div>
-    <ContractPage uiLanguage={language} contract={contract} setContract={setContract} readOnly={mode === 'view' || saving || downloading} saved={mode === 'view'} />
+    <ContractPage uiLanguage={language} contract={contract} setContract={setContract} references={references} readOnly={mode === 'view' || saving || downloading} saved={mode === 'view'} />
   </div>;
 }

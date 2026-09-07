@@ -10,6 +10,18 @@ async function renderPage(element, scale) {
     const style = getComputedStyle(source);
     for (const property of style) copies[index].style.setProperty(property, style.getPropertyValue(property));
   });
+  await Promise.all([...clone.querySelectorAll('img')].map(async (image) => {
+    const source = image.getAttribute('src');
+    if (!source || source.startsWith('data:')) return;
+    try {
+      const response = await fetch(new URL(source, window.location.href).href);
+      if (!response.ok) throw new Error('Logo asset could not be loaded.');
+      const blob = await response.blob();
+      const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
+      image.setAttribute('src', dataUrl);
+      await image.decode();
+    } catch { /* Keep the normal source for the live preview if an asset cannot be inlined. */ }
+  }));
   const width = Math.ceil(element.getBoundingClientRect().width);
   const height = Math.ceil(element.getBoundingClientRect().height);
   clone.style.margin = '0';

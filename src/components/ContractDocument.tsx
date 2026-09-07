@@ -230,28 +230,28 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                   {d.sim_number || ''}
                 </td>
                 <td className="border-l-2 border-black p-1 font-black">
-                  {d.warranty || ''}
+                  {'یو کال'}
                 </td>
                 <td className="border-l-2 border-black p-1 font-black font-mono">
-                  {d.device_type || ''}
+                  {'FMC920'}
                 </td>
                 <td className="border-l-2 border-black p-1 font-bold">
-                  {d.monitoring_hours || ''}
+                  {'24 ساعته'}
                 </td>
                 <td className="border-l-2 border-black p-1 font-bold">
-                  {d.coverage_area || ''}
+                  {'سرتاسر کشور'}
                 </td>
                 <td className="border-l-2 border-black p-1 font-black font-mono">
-                  {d.network_connection || ''}
+                  {'4G/3G/2G'}
                 </td>
                 <td className="border-l-2 border-black p-1 font-bold">
-                  {d.tracking_accuracy || ''}
+                  {'کمتر از ۳ متر'}
                 </td>
                 <td className="border-l-2 border-black p-1 font-black">
-                  {d.app_tracking_online ? '✔' : ''}
+                  {'✔'}
                 </td>
                 <td className="p-1 font-black">
-                  {d.sms_tracking_offline ? '✔' : ''}
+                  {'✔'}
                 </td>
               </tr>
             </tbody>
@@ -658,7 +658,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                 </td>
                 {/* Right Side: Data */}
                 <td className="border-l-2 border-black p-1 w-[32%] font-black text-center text-black">
-                  {d.inspector_name || ''}
+                  {''}
                 </td>
 
                 {/* Left Side: Label */}
@@ -667,7 +667,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                 </td>
                 {/* Left Side: Data */}
                 <td className="p-1 w-[28%] font-black text-center text-black">
-                  {d.system_approver_name || ''}
+                  {''}
                 </td>
               </tr>
 
@@ -679,7 +679,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                 </td>
                 {/* Right Side: Data */}
                 <td className="border-l-2 border-black p-1 font-black text-center text-black">
-                  {d.inspector_role || ''}
+                  {''}
                 </td>
 
                 {/* Left Side: Label */}
@@ -688,7 +688,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                 </td>
                 {/* Left Side: Data */}
                 <td className="p-1 font-black font-mono text-center text-black">
-                  {d.system_approver_date || ''}
+                  {''}
                 </td>
               </tr>
 
@@ -700,7 +700,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                 </td>
                 {/* Right Side: Data */}
                 <td className="border-l-2 border-black p-1 font-black font-mono text-center text-black">
-                  {d.inspector_date || ''}
+                  {''}
                 </td>
 
                 {/* Left Side: Label */}
@@ -709,7 +709,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                 </td>
                 {/* Left Side: Sign */}
                 <td className="p-1 h-8 text-center">
-                  <span className="italic text-slate-400 text-[10px]">[محل امضا]</span>
+                  
                 </td>
               </tr>
 
@@ -721,7 +721,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                 </td>
                 {/* Right Side: Sign */}
                 <td className="border-l-2 border-black p-1 h-9 text-center">
-                  <span className="italic text-slate-400 text-[10px]">[محل امضا]</span>
+                  
                 </td>
 
                 {/* Left Side: Label */}
@@ -730,7 +730,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                 </td>
                 {/* Left Side: Stamp */}
                 <td className="p-1 h-9 text-center">
-                  <span className="italic text-slate-400 text-[10px]">[محل مهر/ټاپه]</span>
+                  
                 </td>
               </tr>
             </tbody>

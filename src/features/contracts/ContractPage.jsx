@@ -251,24 +251,8 @@ export function ContractPage({ contract, setContract, references = { owners: [],
                 className="w-full border p-2 rounded-md font-mono"
               />
             </div>
-            <div>
-              <label className="block font-semibold mb-1">{ui("مدت گرانتی")}</label>
-              <input
-                type="text"
-                value={d.warranty}
-                onChange={(e) => updateData('warranty', e.target.value)}
-                className="w-full border p-2 rounded-md"
-              />
-            </div>
-            <div>
-              <label className="block font-semibold mb-1">{ui("نوعیت آله (دستگاه)")}</label>
-              <input
-                type="text"
-                value={d.device_type}
-                onChange={(e) => updateData('device_type', e.target.value)}
-                className="w-full border p-2 rounded-md"
-              />
-            </div>
+            
+            
           </div>
         </div>
 
@@ -494,10 +478,8 @@ export function ContractPage({ contract, setContract, references = { owners: [],
           <h2 className="text-sm font-bold text-slate-900 border-b pb-2 mb-3">{ui("۶. معلومات تکمیلی سند")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
             {[
-              ['contract_start_status', ui('وضعیت شروع قرارداد')], ['monitoring_hours', ui('نظارت و کنترول')], ['coverage_area', ui('ساحه پوشش')], ['network_connection', ui('اتصال شبکه')], ['tracking_accuracy', ui('دقت ردیابی')], ['provider_name', ui('نام مسؤل شرکت')], ['provider_phone', ui('شماره تماس شرکت')], ['provider_address', ui('آدرس دفتر شرکت')], ['provider_date', ui('تاریخ شرکت')], ['is_app_activated', ui('فعال‌سازی اپلیکیشن')], ['technician_date', ui('تاریخ تکنیشن')], ['inspector_name', ui('نام بررسی‌کننده')], ['inspector_role', ui('وظیفه بررسی‌کننده')], ['inspector_date', ui('تاریخ بررسی‌کننده')], ['system_approver_name', ui('نام و وظیفه تأییدکننده سیستم')], ['system_approver_date', ui('تاریخ تأییدکننده سیستم')],
+              ['contract_start_status', ui('وضعیت شروع قرارداد')], ['provider_name', ui('نام مسؤل شرکت')], ['provider_phone', ui('شماره تماس شرکت')], ['provider_address', ui('آدرس دفتر شرکت')], ['provider_date', ui('تاریخ شرکت')], ['is_app_activated', ui('فعال‌سازی اپلیکیشن')], ['technician_date', ui('تاریخ تکنیشن')], ,
             ].map(([field, label]) => <label key={field} className="block font-semibold">{label}<input type={field.includes('date') ? 'date' : 'text'} value={d[field] || ''} onChange={(e) => updateData(field, e.target.value)} className="mt-1 w-full border p-2 rounded-md font-normal" /></label>)}
-            <label className="flex items-center gap-2 rounded-md border p-2 font-semibold"><input type="checkbox" checked={Boolean(d.app_tracking_online)} onChange={(e) => updateData('app_tracking_online', e.target.checked)} />{ui('ردیابی آنلاین با اپلیکیشن')}</label>
-            <label className="flex items-center gap-2 rounded-md border p-2 font-semibold"><input type="checkbox" checked={Boolean(d.sms_tracking_offline)} onChange={(e) => updateData('sms_tracking_offline', e.target.checked)} />{ui('ردیابی آفلاین با SMS')}</label>
           </div>
         </div>
       </fieldset>

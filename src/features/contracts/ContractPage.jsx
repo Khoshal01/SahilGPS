@@ -62,6 +62,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
   const d = contract.contract_data;
   const selectOwner = (id) => { const owner = references.owners.find(item => item.id === id); if (!owner) return; setContract(prev => ({ ...prev, contract_data: { ...prev.contract_data, customer_id: owner.id, owner_name: owner.full_name, owner_phone: owner.phone_number, nid: owner.nid, owner_address: owner.province } })); };
   const selectTechnician = (id) => { const technician = references.technicians.find(item => item.id === id); if (!technician) return; setContract(prev => ({ ...prev, technician_id: technician.id, contract_data: { ...prev.contract_data, technician_name: technician.full_name } })); };
+  const selectBranch = (id) => { setContract(prev => ({ ...prev, branch_id: id || null })); };
   const selectCompany = (id) => { const company = references.companies.find(item => item.id === id); if (!company) return; setContract(prev => ({ ...prev, contract_data: { ...prev.contract_data, transportation_company_id: company.id, company_name: company.name, company_owner: company.company_owner || '', company_phone: company.phone_number || '', company_address: company.address || '' } })); };
 
   const updateContract = (field, value) => {
@@ -448,7 +449,12 @@ export function ContractPage({ contract, setContract, references = { owners: [],
         {/* Section 5: Technician & Installation */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <h2 className="text-sm font-bold text-slate-900 border-b pb-2 mb-3">{ui("۵. تکنیشن و محل نصب")}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label className="block font-semibold mb-1">{ui("نمایندگی مسئول دریافت پول / Branch responsible for payment")}</label>
+              <select disabled={readOnly} value={contract.branch_id || ''} onChange={(e) => selectBranch(e.target.value)} className="w-full border p-2 rounded-md"><option value="">{ui("تکنیشن دفتر مرکزی / Main-office technician")}</option>{(references.branches || []).map(branch => <option key={branch.id} value={branch.id}>{branch.branch_name} ({branch.branch_code})</option>)}</select>
+              <p className="mt-1 text-[10px] text-slate-500">{ui("اگر نمایندگی انتخاب شود، تمام مبلغ قرارداد در حساب همان نمایندگی ثبت می‌شود.")}</p>
+            </div>
             <div>
               <label className="block font-semibold mb-1">{ui("اسم تکنیشن / نصب‌کننده")}</label>
               <select disabled={readOnly} value={contract.technician_id || ''} onChange={(e) => selectTechnician(e.target.value)} className="w-full border p-2 rounded-md"><option value="">{ui("انتخاب تکنیشن / Select technician")}</option>{references.technicians.map(technician => <option key={technician.id} value={technician.id}>{technician.full_name} ({technician.technician_code})</option>)}</select>
@@ -478,7 +484,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
           <h2 className="text-sm font-bold text-slate-900 border-b pb-2 mb-3">{ui("۶. معلومات تکمیلی سند")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
             {[
-              ['contract_start_status', ui('وضعیت شروع قرارداد')], ['provider_name', ui('نام مسؤل شرکت')], ['provider_phone', ui('شماره تماس شرکت')], ['provider_address', ui('آدرس دفتر شرکت')], ['provider_date', ui('تاریخ شرکت')], ['is_app_activated', ui('فعال‌سازی اپلیکیشن')], ['technician_date', ui('تاریخ تکنیشن')], ,
+              ['provider_name', ui('نام مسؤل شرکت')], ['provider_phone', ui('شماره تماس شرکت')], ['provider_address', ui('آدرس دفتر شرکت')], ['provider_date', ui('تاریخ شرکت')], ['is_app_activated', ui('فعال‌سازی اپلیکیشن')], ['technician_date', ui('تاریخ تکنیشن')], ,
             ].map(([field, label]) => <label key={field} className="block font-semibold">{label}<input type={field.includes('date') ? 'date' : 'text'} value={d[field] || ''} onChange={(e) => updateData(field, e.target.value)} className="mt-1 w-full border p-2 rounded-md font-normal" /></label>)}
           </div>
         </div>

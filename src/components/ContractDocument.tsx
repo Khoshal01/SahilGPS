@@ -149,7 +149,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                   {!isNew ? contract.starts_on : ''}
                 </td>
                 <td className="border-l-2 border-black p-1 font-black" rowSpan={2}>
-                  {d.contract_start_status || ''}
+                  {''}
                 </td>
                 <td className="border-l-2 border-black p-1 w-[18%] font-bold">
                   قیمت فی واحد دستگاه (GPS) به افغانی

@@ -14,7 +14,7 @@ export default function ContractManager({ language = 'en' }) {
   const downloadLock = useRef(false);
   const showEditor = () => requestAnimationFrame(() => { editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); editorRef.current?.focus({ preventScroll: true }); });
   const [records, setRecords] = useState([]), [query, setQuery] = useState('');
-  const [references, setReferences] = useState({ owners: [], technicians: [], companies: [] });
+  const [references, setReferences] = useState({ owners: [], technicians: [], companies: [], branches: [] });
   const [contract, setContract] = useState(blank), [mode, setMode] = useState('new'), [parent, setParent] = useState(null);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [notice, setNotice] = useState('');
   const lock = useRef(false);
@@ -25,12 +25,13 @@ export default function ContractManager({ language = 'en' }) {
   };
   const refreshReferences = async () => {
     if (!supabase) return;
-    const [customers, technicians, companies] = await Promise.all([
+    const [customers, technicians, companies, branches] = await Promise.all([
       supabase.from('customers').select('id, full_name, phone_number, nid, province, customer_role').eq('customer_role', 'owner').order('full_name'),
       supabase.from('technicians').select('id, technician_code, full_name, status').eq('status', 'active').order('full_name'),
       supabase.from('transportation_companies').select('id, name, company_owner, phone_number, address').order('name'),
+      supabase.from('branches').select('id, branch_name, branch_code').order('branch_name'),
     ]);
-    setReferences({ owners: customers.data || [], technicians: technicians.data || [], companies: companies.data || [] });
+    setReferences({ owners: customers.data || [], technicians: technicians.data || [], companies: companies.data || [], branches: branches.data || [] });
   };
   useEffect(() => { refresh(); refreshReferences(); }, []);
   const open = (record, action, scroll = true) => {

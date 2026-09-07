@@ -8,10 +8,13 @@ export function matchesContract(contract, query) {
 }
 export function contractPayload(contract, mode, parent) {
   if (!contract.contract_data.owner_name?.trim()) throw new Error('نام مالک ضروری است.');
+  if (!contract.branch_id && !contract.technician_id) throw new Error('یک نمایندگی یا تکنیشن اصلی برای قرارداد انتخاب کنید.');
+  const contractAmount = Number(String(contract.contract_data.total_amount_number || '').replace(/[^0-9.]/g, ''));
+  if (!Number.isFinite(contractAmount) || contractAmount <= 0) throw new Error('مبلغ قرارداد ضروری است.');
   const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
   if (!validDate(contract.starts_on) || !validDate(contract.expires_on) || contract.expires_on <= contract.starts_on) throw new Error('تاریخ ختم باید بعد از تاریخ آغاز باشد.');
   const payload = {
-    language: contract.language, starts_on: contract.starts_on, expires_on: contract.expires_on, technician_id: contract.technician_id || null,
+    language: contract.language, starts_on: contract.starts_on, expires_on: contract.expires_on, technician_id: contract.technician_id || null, branch_id: contract.branch_id || null,
     parent_contract_id: parent?.id || null,
     contract_data: { ...contract.contract_data, contract_type: contract.contract_type, history_action: mode },
   };

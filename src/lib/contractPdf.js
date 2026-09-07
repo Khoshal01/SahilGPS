@@ -41,20 +41,26 @@ async function renderPage(element, scale) {
   return { data: canvas.toDataURL('image/png'), width, height };
 }
 
+// Every contract page fills the same full A4 width. A taller page is only
+// compacted vertically so it never creates a blank strip at the side.
+const fullWidthPlacement = (snapshot, availableWidth, availableHeight) => ({
+  width: availableWidth,
+  height: Math.min(snapshot.height * (availableWidth / snapshot.width), availableHeight),
+});
+
 export async function downloadContractPdf(contract, options = {}) {
   const element = document.getElementById(options.elementId || 'contract-printable-document');
   if (!element) throw new Error('Printable contract not found.');
   await document.fonts.ready;
+  const snapshots = [];
+  for (const source of element.querySelectorAll('.contract-page')) snapshots.push(await renderPage(source, options.scale || 2.5));
   const pdf = await PDFDocument.create();
-  const pages = element.querySelectorAll('.contract-page');
-  for (const source of pages) {
-    const snapshot = await renderPage(source, options.scale || 2.5);
+  const pageWidth = 841.89, pageHeight = 595.28;
+  for (const snapshot of snapshots) {
     const image = await pdf.embedPng(snapshot.data);
-    const page = pdf.addPage([841.89, 595.28]);
-    const margin = 11.34;
-    const ratio = Math.min((page.getWidth() - margin * 2) / snapshot.width, (page.getHeight() - margin * 2) / snapshot.height);
-    const width = snapshot.width * ratio, height = snapshot.height * ratio;
-    page.drawImage(image, { x: margin, y: page.getHeight() - margin - height, width, height });
+    const page = pdf.addPage([pageWidth, pageHeight]);
+    const { width, height } = fullWidthPlacement(snapshot, pageWidth, pageHeight);
+    page.drawImage(image, { x: 0, y: page.getHeight() - height, width, height });
   }
   const url = URL.createObjectURL(new Blob([await pdf.save()], { type: 'application/pdf' }));
   const link = document.createElement('a');
@@ -75,15 +81,12 @@ export async function printContract() {
   frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1120px;height:800px;border:0;';
   const loaded = new Promise(resolve => { frame.onload = resolve; });
   frame.srcdoc = `<!doctype html><html><head><title>Contract</title><style>
-    @page { size: A4 landscape; margin: 4mm; }
+    @page { size: A4 landscape; margin: 0; }
     html, body { margin: 0; padding: 0; }
-    .page { width: 289mm; height: 202mm; break-after: page; overflow: hidden; }
+    .page { width: 297mm; height: 210mm; break-after: page; overflow: hidden; }
     .page:last-child { break-after: auto; }
     img { display: block; }
-  </style></head><body>${snapshots.map(snapshot => {
-    const ratio = Math.min(289 / snapshot.width, 202 / snapshot.height);
-    return `<div class="page"><img src="${snapshot.data}" style="width:${snapshot.width * ratio}mm;height:${snapshot.height * ratio}mm" /></div>`;
-  }).join('')}</body></html>`;
+  </style></head><body>${snapshots.map(snapshot => { const size = fullWidthPlacement(snapshot, 297, 210); return `<div class="page"><img src="${snapshot.data}" style="width:${size.width}mm;height:${size.height}mm" /></div>`; }).join('')}</body></html>`;
   document.body.appendChild(frame);
   try {
     await loaded;

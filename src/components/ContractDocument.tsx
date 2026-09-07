@@ -12,7 +12,7 @@ export const PROVIDER_OBLIGATIONS = [
   'نصب به موقع و درست آله ردیاب (G.P.S) و کتاوت، توسط تخنیکران مسلکی در واسطه نقلیه',
   'نصب، فعالسازی و آموزش استفاده از اپلیکیشن دستگاه (جی‌پی‌اس) برای مالک واسطه',
   'ثبت نمودن تمام مشخصات لازم در سیستم (G.P.S)',
-  'فعال و اپدیت نگهداشتن آله ردیاب (G.P.S) طور ۲۴ ساعته',
+  'فعال و اپدیت نگهداشتن آله ردیاب (G.P.S) ۲۴ ساعته',
   'ثبت نمودن مشخصات لازم جدید در صورت تغییر فعالیت، و تغییر مالکیت واسطه نقلیه',
   'همکاری لازم و موقعیت یابی در صورت مفقود شدن واسطه نقلیه',
   'ترمیم و حل مشکلات بعد از نصب دستگاه ردیاب (GPS) در وسایط نقلیه طور رایگان',
@@ -755,9 +755,9 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
               >
                 مکلفیت های شرکت ارائه دهنده خدمات ردیابی (G.P.S)، که به صورت رایگان عرضه می نماید
               </div>
-              <div className="p-2 text-[9px] sm:text-[9.5px] leading-snug space-y-1.5 font-bold">
+              <div className="p-2 font-bold" style={{ fontSize: '9px', lineHeight: '17px', display: 'grid', rowGap: '5px', fontFamily: 'Tahoma, Arial, sans-serif' }}>
                 {PROVIDER_OBLIGATIONS.map((item, index) => (
-                  <div key={index} className="flex items-start gap-1 text-justify">
+                  <div key={index} className="flex items-start gap-1 text-justify" style={{ breakInside: 'avoid', minHeight: '17px', ...(index === 3 ? { fontSize: '8.5px', whiteSpace: 'nowrap' } : {}) }}>
                     <span className="font-black text-black shrink-0">-{index + 1}</span>
                     <span className="font-bold text-black">{item}</span>
                   </div>
@@ -773,9 +773,9 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
               >
                 مکلفیت های مالک و راننده واسطه
               </div>
-              <div className="p-2 text-[9px] sm:text-[9.5px] leading-snug space-y-1.5 font-bold">
+              <div className="p-2 font-bold" style={{ fontSize: '9px', lineHeight: '17px', display: 'grid', rowGap: '5px', fontFamily: 'Tahoma, Arial, sans-serif' }}>
                 {CLIENT_OBLIGATIONS.map((item, index) => (
-                  <div key={index} className="flex items-start gap-1 text-justify">
+                  <div key={index} className="flex items-start gap-1 text-justify" style={{ breakInside: 'avoid', minHeight: '17px', marginBottom: index === 2 ? '6px' : undefined }}>
                     <span className="font-black text-black shrink-0">-{item.num}</span>
                     <span className="font-bold text-black">{item.text}</span>
                   </div>

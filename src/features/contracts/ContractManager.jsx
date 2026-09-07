@@ -27,7 +27,7 @@ export default function ContractManager({ language = 'en' }) {
     if (!supabase) return;
     const [customers, technicians, companies, branches] = await Promise.all([
       supabase.from('customers').select('id, full_name, phone_number, nid, province, customer_role').eq('customer_role', 'owner').order('full_name'),
-      supabase.from('technicians').select('id, technician_code, full_name, status').eq('status', 'active').order('full_name'),
+      supabase.from('technicians').select('id, technician_code, full_name, status, branch_id').eq('status', 'active').order('full_name'),
       supabase.from('transportation_companies').select('id, name, company_owner, phone_number, address').order('name'),
       supabase.from('branches').select('id, branch_name, branch_code').order('branch_name'),
     ]);

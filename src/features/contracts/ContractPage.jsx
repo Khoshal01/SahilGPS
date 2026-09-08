@@ -88,7 +88,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
       setIsDownloading(true);
       await downloadContractPdf(contract, {
         elementId: 'contract-printable-document',
-        filename: `${contract.contract_number || 'AP001076'}-${contract.contract_data?.plate_number || 'contract'}-${language === 'fa' ? 'dari' : 'pashto'}.pdf`,
+        filename: `${contract.contract_number}-${contract.contract_data?.plate_number || 'contract'}-${language === 'fa' ? 'dari' : 'pashto'}.pdf`,
       });
     } catch (err) {
       console.error(err);
@@ -158,7 +158,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
               <input
                 type="text"
                 placeholder={ui("خودکار / Automatic")} value={contract.contract_number}
-                onChange={(e) => updateContract('contract_number', e.target.value)}
+                readOnly
                 className="w-full border p-2 rounded-md"
               />
             </div>

@@ -1,0 +1,56 @@
+const labels = {
+  'Search contract or name': ['جستجوی قرارداد یا نام', 'قرارداد یا نوم ولټوئ'],
+  'No contracts found.': ['قراردادی یافت نشد.', 'قرارداد ونه موندل شو.'],
+  'Branch and technician payments must be entered using Record payment in Finance. Saving a contract does not record money received.': ['پرداخت نمایندگی و تخنیکر را با دکمه ثبت پرداخت در بخش مالی وارد کنید. ذخیره قرارداد به معنی دریافت پول نیست.', 'د څانګې او تخنیکر تادیې په مالي برخه کې د تادیې ثبت تڼۍ له لارې ولیکئ. د قرارداد خوندي کول د پیسو ترلاسه کول نه دي.'],
+  'AFN': ['افغانی', 'افغانۍ'],
+  'Record this payment in the transportation company payment list.': ['این پرداخت را در فهرست پرداخت‌های شرکت‌های ترانسپورتی ثبت کنید.', 'دا تادیه د ترانسپورتي شرکتونو د تادیاتو په لېست کې ثبت کړئ.'],
+  'Use the latest active contract version.': ['از آخرین نسخه فعال قرارداد استفاده کنید.', 'د قرارداد وروستۍ فعاله نسخه وکاروئ.'],
+  'Enter a valid Type and positive Amount.': ['نوعیت معتبر و مبلغ مثبت وارد کنید.', 'معتبر ډول او مثبت مبلغ ولیکئ.'],
+  'Contract and payment owner do not match.': ['قرارداد و مسؤول پرداخت مطابقت ندارند.', 'قرارداد او د تادیې مسؤول سره سمون نه لري.'],
+  'Specify a Contract, Branch, or Technician for this payment.': ['قرارداد، نمایندگی یا تخنیکر را برای این پرداخت تعیین کنید.', 'د دې تادیې لپاره قرارداد، څانګه یا تخنیکر وټاکئ.'],
+  'Payment exceeds the remaining balance for this branch or technician.': ['پرداخت بیشتر از بیلانس باقی‌مانده نمایندگی یا تخنیکر است.', 'تادیه د څانګې یا تخنیکر له پاتې بیلانس زیاته ده.'],
+  'Employee': ['کارمند', 'کارکوونکی'],
+  'Payment and discount': ['پرداخت و تخفیف', 'تادیه او تخفیف'],
+  'For internal financial records only. The contract document keeps its original amount and wording.': ['فقط برای حساب‌های داخلی. مبلغ و متن سند قرارداد بدون تغییر می‌ماند.', 'یوازې د داخلي حسابونو لپاره. د قرارداد د سند اصلي مبلغ او متن نه بدلېږي.'],
+  'Payment responsibility': ['مسؤول پرداخت', 'د تادیې مسؤول'],
+  'Assigned branch / technician': ['نمایندگی / تخنیکر تعیین‌شده', 'ټاکل شوې څانګه / تخنیکر'],
+  'Transportation company pays': ['شرکت ترانسپورتی پرداخت می‌کند', 'ترانسپورتي شرکت تادیه کوي'],
+  'Discount (AFN)': ['تخفیف (افغانی)', 'تخفیف (افغانۍ)'],
+  'Payment status': ['وضعیت پرداخت', 'د تادیې حالت'],
+  'Paid': ['پرداخت‌شده', 'ورکړل شوی'], 'Unpaid': ['پرداخت‌نشده', 'نه دی ورکړل شوی'], 'Partial paid': ['قسمتاً پرداخت‌شده', 'یوه برخه ورکړل شوې'],
+  'Amount received now (AFN)': ['مبلغ دریافت‌شده فعلی (افغانی)', 'اوس ترلاسه شوی مبلغ (افغانۍ)'],
+  'Enter the amount received; it must be greater than zero and less than the amount after discount.': ['مبلغ دریافت‌شده باید بیشتر از صفر و کمتر از مبلغ بعد از تخفیف باشد.', 'ترلاسه شوی مبلغ باید له صفر زیات او له تخفیف وروسته مبلغ څخه کم وي.'],
+  'Company': ['شرکت', 'شرکت'], 'Select a transportation company in the contract form below.': ['شرکت ترانسپورتی را در فورم قرارداد زیر انتخاب کنید.', 'لاندې د قرارداد فورم کې ترانسپورتي شرکت وټاکئ.'],
+  'Original amount': ['مبلغ اصلی', 'اصلي مبلغ'], 'After discount': ['بعد از تخفیف', 'له تخفیف وروسته'], 'Received': ['دریافت‌شده', 'ترلاسه شوی'], 'Previous version': ['نسخه قبلی', 'پخوانۍ نسخه'],
+  'Record further payments in Finance.': ['پرداخت‌های بعدی را در بخش مالی ثبت کنید.', 'راتلونکې تادیې په مالي برخه کې ثبت کړئ.'],
+  'Transportation company payments': ['پرداخت‌های شرکت‌های ترانسپورتی', 'د ترانسپورتي شرکتونو تادیې'],
+  'Company balances after discounts. Payments are applied to the oldest unpaid contracts.': ['بیلانس شرکت‌ها بعد از تخفیف. پرداخت‌ها به قدیمی‌ترین قراردادهای پرداخت‌نشده اعمال می‌شود.', 'له تخفیف وروسته د شرکتونو بیلانس. تادیې په پخوانیو ناتادیه شویو قراردادونو حسابېږي.'],
+  'No contracts assigned for company payment yet.': ['هنوز قراردادی برای پرداخت شرکت تعیین نشده است.', 'تر اوسه د شرکت د تادیې لپاره قرارداد نه دی ټاکل شوی.'],
+  'Remaining': ['باقی‌مانده', 'پاتې'], 'Original': ['اصلی', 'اصلي'], 'Discount': ['تخفیف', 'تخفیف'], 'Net total': ['مجموع بعد از تخفیف', 'له تخفیف وروسته ټول'], 'Net amount': ['مبلغ بعد از تخفیف', 'له تخفیف وروسته مبلغ'], 'Contract': ['قرارداد', 'قرارداد'], 'Status': ['وضعیت', 'حالت'], 'Payment history': ['تاریخچه پرداخت‌ها', 'د تادیاتو تاریخچه'], 'Record payment': ['ثبت پرداخت', 'تادیه ثبت کړئ'], 'Amount received (AFN)': ['مبلغ دریافت‌شده (افغانی)', 'ترلاسه شوی مبلغ (افغانۍ)'], 'Payment date': ['تاریخ پرداخت', 'د تادیې نېټه'], 'Saving…': ['در حال ذخیره…', 'خوندي کېږي…'], 'Save payment': ['ذخیره پرداخت', 'تادیه خوندي کړئ'], 'Cancel': ['لغو', 'لغوه'],
+  'Enter an amount within the remaining balance.': ['مبلغی در حد بیلانس باقی‌مانده وارد کنید.', 'د پاتې بیلانس په اندازه مبلغ ولیکئ.'],
+  'Discount must be between zero and the contract amount.': ['تخفیف باید بین صفر و مبلغ قرارداد باشد.', 'تخفیف باید د صفر او د قرارداد د مبلغ ترمنځ وي.'],
+  'Amount received must be between zero and the discounted total.': ['مبلغ دریافت‌شده باید بین صفر و مبلغ بعد از تخفیف باشد.', 'ترلاسه شوی مبلغ باید د صفر او له تخفیف وروسته مبلغ ترمنځ وي.'],
+  'For Partial paid, enter an amount greater than zero and less than the discounted total.': ['برای پرداخت قسمی، مبلغی بیشتر از صفر و کمتر از مبلغ بعد از تخفیف وارد کنید.', 'د جزوي تادیې لپاره له صفر زیات او له تخفیف وروسته مبلغ څخه کم مبلغ ولیکئ.'],
+  'Select a transportation company first.': ['ابتدا شرکت ترانسپورتی را انتخاب کنید.', 'لومړی ترانسپورتي شرکت وټاکئ.'],
+  'Payment exceeds the company outstanding balance.': ['پرداخت بیشتر از بیلانس باقی‌مانده شرکت است.', 'تادیه د شرکت له پاتې بیلانس زیاته ده.'],
+  'Select a valid transportation company.': ['شرکت ترانسپورتی معتبر انتخاب کنید.', 'معتبر ترانسپورتي شرکت وټاکئ.'],
+  'Discount or payment exceeds the contract total.': ['تخفیف یا پرداخت بیشتر از مبلغ قرارداد است.', 'تخفیف یا تادیه د قرارداد له مبلغ زیاته ده.'],
+  'Edit the latest active contract version.': ['آخرین نسخه فعال قرارداد را ویرایش کنید.', 'د قرارداد وروستۍ فعاله نسخه بدله کړئ.'],
+  'Keep the same payment owner when editing a contract.': ['هنگام ویرایش قرارداد مسؤول پرداخت را تغییر ندهید.', 'د قرارداد د سمون پر مهال د تادیې مسؤول مه بدلوئ.'],
+  'Discounted total cannot be less than payments already received.': ['مبلغ بعد از تخفیف نمی‌تواند کمتر از پرداخت‌های دریافت‌شده باشد.', 'له تخفیف وروسته مبلغ له ترلاسه شویو تادیاتو کم نشي کېدای.'],
+  'Enter a valid payment amount and date.': ['مبلغ و تاریخ پرداخت معتبر وارد کنید.', 'د تادیې معتبر مبلغ او نېټه ولیکئ.'],
+  'Company not found.': ['شرکت یافت نشد.', 'شرکت ونه موندل شو.'],
+  'Payment request has changed. Refresh and try again.': ['درخواست پرداخت تغییر کرده است. صفحه را تازه‌سازی و دوباره تلاش کنید.', 'د تادیې غوښتنه بدله شوې. پاڼه تازه او بیا هڅه وکړئ.'],
+  'Show paid records': ['نمایش ثبت‌های پرداخت‌شده', 'ورکړل شوي ثبتونه وښایئ'], 'contracts': ['قرارداد', 'قراردادونه'], 'Branch': ['نمایندگی', 'څانګه'], 'Technician': ['تخنیکر', 'تخنیکر'], 'No outstanding contracts.': ['قرارداد بدهکار وجود ندارد.', 'ناتادیه شوی قرارداد نشته.'],
+  'No payment records yet.': ['هنوز پرداختی ثبت نشده است.', 'تر اوسه تادیه نه ده ثبت شوې.']
+}
+export const financeUi = (language = 'en') => text => {
+  if (language === 'en') return text
+  const index = language === 'ps' ? 1 : 0
+  if (labels[text]) return labels[text][index]
+  const row = String(text).match(/^Excel row (\d+): (.*)$/)
+  if (row) return (index ? 'د اکسل قطار ' : 'سطر اکسل ') + row[1] + ': ' + financeUi(language)(row[2])
+  const missing = String(text).match(/^(Contract|Branch|Technician|Employee) "(.*)" was not found or is ambiguous\.$/)
+  if (missing) return financeUi(language)(missing[1]) + ' "' + missing[2] + '" ' + (index ? 'ونه موندل شو یا مبهم دی.' : 'یافت نشد یا مبهم است.')
+  return text
+}

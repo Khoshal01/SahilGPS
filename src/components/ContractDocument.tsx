@@ -179,12 +179,12 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                 <td className="border-l-2 border-black p-1 font-black font-mono text-sm">
                   {d.service_fee || ''}
                 </td>
-                <td className="p-1 text-[10px]">
-                  <div className="flex items-center justify-around gap-1 font-bold">
+                <td className="px-2 py-2 text-[10px]">
+                  <div className="flex flex-col items-stretch gap-1 font-bold leading-relaxed">
                     <span>
                       به حروف ({d.total_amount_words || '                       '})
                     </span>
-                    <span className="font-black border-r-2 border-black pr-1 font-mono text-xs">
+                    <span className="font-black border-t border-black pt-1 font-mono text-xs">
                       به عدد ({d.total_amount_number || '         '})
                     </span>
                   </div>

@@ -1,3 +1,4 @@
+import { financeUi } from './financeUi'
 const messages = {
   "ثبت و صدور قرارداد افغان پناه (GPS)": {
     "fa": "ثبت و صدور قرارداد افغان پناه (GPS)",
@@ -436,4 +437,4 @@ const messages = {
   }
 };
 
-export const contractUi = (language = "en") => (text) => messages[text]?.[language] || messages[text]?.en || text;
+export const contractUi = (language = "en") => (text) => messages[text]?.[language] || messages[text]?.en || financeUi(language)(text);

@@ -1,3 +1,7 @@
+import { allRows } from '../../lib/allRows';
+import { financeBalances } from '../finance/financeLedger';
+import ContractFinanceFields from './ContractFinanceFields';
+import { paymentSummary } from '../../lib/contractFinance';
 import { flushSync } from 'react-dom';
 import { downloadContractPdf } from '../../lib/contractPdf';
 import { contractUi } from '../../lib/contractUi';
@@ -10,6 +14,7 @@ const blank = () => ({ contract_number: '', language: 'fa', starts_on: new Date(
 export default function ContractManager({ language = 'en' }) {
   const ui = contractUi(language);
   const editorRef = useRef(null);
+  const [payments, setPayments] = useState([]);
   const [downloading, setDownloading] = useState(false);
   const downloadLock = useRef(false);
   const showEditor = () => requestAnimationFrame(() => { editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); editorRef.current?.focus({ preventScroll: true }); });
@@ -20,7 +25,7 @@ export default function ContractManager({ language = 'en' }) {
   const lock = useRef(false);
   const refresh = async () => {
     setLoading(true); setNotice('');
-    try { setRecords(await listContracts()); } catch (error) { setNotice(ui(error.message)); }
+    try { setRecords(await listContracts()); if (supabase) { const { data, error } = await allRows(supabase.from('finance_records').select('*').eq('record_type', 'collection')); if (error) throw error; setPayments(data || []); } } catch (error) { setNotice(ui(error.message)); }
     finally { setLoading(false); }
   };
   const refreshReferences = async () => {
@@ -41,6 +46,9 @@ export default function ContractManager({ language = 'en' }) {
       contract_type: action === 'renewal' ? 'renewal' : record.contract_data.contract_type || (record.parent_contract_id ? 'renewal' : 'new'),
       starts_on: action === 'renewal' ? record.expires_on : record.starts_on,
       expires_on: action === 'renewal' ? '' : record.expires_on,
+      finance_active: action === 'view' ? record.finance_active : true,
+      initial_payment: action === 'view' ? record.initial_payment : 0,
+      discount_amount: action === 'renewal' ? 0 : record.discount_amount,
       contract_data: { ...blank().contract_data, ...record.contract_data },
     });
   };
@@ -49,7 +57,7 @@ export default function ContractManager({ language = 'en' }) {
     lock.current = true; setSaving(true); setNotice('');
     try {
       const saved = await insertContract(contractPayload(contract, mode, parent));
-      setRecords(previous => [saved, ...previous]); open(saved, 'view');
+      await refresh(); open(saved, 'view');
       setNotice(ui("قرارداد ذخیره شد. نسخه‌های قبلی محفوظ است. / Saved; previous contracts are preserved."));
     } catch (error) { setNotice(ui(error.message)); }
     finally { lock.current = false; setSaving(false); }
@@ -63,6 +71,8 @@ export default function ContractManager({ language = 'en' }) {
     } catch (error) { setNotice(ui("خطا در دانلود PDF: ") + error.message); }
     finally { downloadLock.current = false; setDownloading(false); }
   };
+  const assignedSummaries = new Map(financeBalances(records, payments, references.branches, references.technicians).flatMap(group => group.contracts.map(row => [row.contract.id, { ...row, status: row.remaining === 0 ? 'Paid' : row.received > 0 ? 'Partial paid' : 'Unpaid' }])));
+  const summaryFor = record => assignedSummaries.get(record.id) || paymentSummary(record, payments);
   const filtered = records.filter(record => matchesContract(record, query));
   return <div dir={language === "en" ? "ltr" : "rtl"}>
     <section className="rounded-xl border bg-white p-5 shadow-sm">
@@ -74,7 +84,7 @@ export default function ContractManager({ language = 'en' }) {
       </label>
       <p className="my-3 text-sm text-slate-500">{ui("هر ویرایش یا تمدید با نمبر جدید ذخیره می‌شود. قرارداد قبلی محفوظ می‌ماند.")}</p>
       <div className="max-h-96 overflow-auto"><table className="w-full min-w-[900px] text-start text-sm">
-        <thead className="bg-slate-100"><tr>{[ui("قرارداد"), ui("مشتری"), ui("پلیت"), ui("آغاز / ختم"), ui("نوعیت"), ui("قرارداد قبلی"), ui("عملیات")].map(label => <th className="p-3" key={label}>{label}</th>)}</tr></thead>
+        <thead className="bg-slate-100"><tr>{[ui("قرارداد"), ui("مشتری"), ui("پلیت"), ui("آغاز / ختم"), ui("نوعیت"), ui("قرارداد قبلی"), ui("Payment status"), ui("عملیات")].map(label => <th className="p-3" key={label}>{label}</th>)}</tr></thead>
         <tbody>{filtered.map(record => <tr key={record.id} className="border-b">
           <td className="p-3" dir="ltr">{record.contract_number}</td>
           <td className="p-3">{record.contract_data.owner_name}<div className="text-xs text-slate-500">{record.contract_data.owner_phone}</div></td>
@@ -82,7 +92,7 @@ export default function ContractManager({ language = 'en' }) {
           <td className="p-3" dir="ltr">{record.starts_on}<br />{record.expires_on}</td>
           <td className="p-3">{record.contract_data.history_action === 'edit' ? ui("ویرایش") : record.contract_data.contract_type === 'renewal' || record.parent_contract_id ? ui("تمدید") : ui("جدید")}</td>
           <td className="p-3">{records.find(item => item.id === record.parent_contract_id)?.contract_number || '—'}</td>
-          <td className="p-3"><div className="flex gap-2">{[['view', ui("مشاهده")], ['edit', ui("ویرایش")], ['renewal', ui("تمدید")]].map(([action, label]) => <button disabled={saving || downloading} className="secondary-button whitespace-nowrap" key={action} onClick={() => open(record, action)}>{label}</button>)}<button disabled={saving || downloading} className="secondary-button whitespace-nowrap" onClick={() => download(record)}>{downloading ? ui("در حال ایجاد فایل...") : ui("دریافت PDF")}</button></div></td>
+          <td className="p-3">{ui(record.finance_active === false ? "Previous version" : summaryFor(record).status)}</td><td className="p-3"><div className="flex gap-2">{[['view', ui("مشاهده")], ['edit', ui("ویرایش")], ['renewal', ui("تمدید")]].map(([action, label]) => <button disabled={saving || downloading} className="secondary-button whitespace-nowrap" key={action} onClick={() => open(record, action)}>{label}</button>)}<button disabled={saving || downloading} className="secondary-button whitespace-nowrap" onClick={() => download(record)}>{downloading ? ui("در حال ایجاد فایل...") : ui("دریافت PDF")}</button></div></td>
         </tr>)}</tbody>
       </table>{loading ? <p className="p-6 text-center">{ui("در حال بارگذاری...")}</p> : !filtered.length && <p className="p-6 text-center">{ui("قراردادی یافت نشد.")}</p>}</div>
       <button className="mt-3 text-sm text-blue-700" onClick={refresh} disabled={loading}>{ui("تازه‌سازی / Refresh")}</button>
@@ -93,6 +103,7 @@ export default function ContractManager({ language = 'en' }) {
       {mode !== 'view' && <button className="primary-button disabled:opacity-50" disabled={saving || downloading} onClick={save}>{saving ? ui("در حال ذخیره...") : ui("ذخیره قرارداد / Save contract")}</button>}
       {mode !== 'view' && <span className="text-sm text-slate-500">{ui("قبل از دریافت PDF قرارداد را ذخیره کنید.")}</span>}
     </div>
+    <ContractFinanceFields contract={contract} setContract={setContract} readOnly={mode === 'view' || saving || downloading} mode={mode} records={payments} savedSummary={summaryFor(contract)} language={language} />
     <ContractPage uiLanguage={language} contract={contract} setContract={setContract} references={references} readOnly={mode === 'view' || saving || downloading} saved={mode === 'view'} />
   </div>;
 }

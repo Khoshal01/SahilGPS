@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { financeSettings } from './contractFinance';
 
 export const normalizeSearch = (value) => String(value ?? '').toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g, c => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).trim();
 export function matchesContract(contract, query) {
@@ -13,12 +14,12 @@ export function contractPayload(contract, mode, parent) {
   if (!Number.isFinite(contractAmount) || contractAmount <= 0) throw new Error('مبلغ قرارداد ضروری است.');
   const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
   if (!validDate(contract.starts_on) || !validDate(contract.expires_on) || contract.expires_on <= contract.starts_on) throw new Error('تاریخ ختم باید بعد از تاریخ آغاز باشد.');
-  const payload = {
+  const payload = { ...financeSettings(contract),
     language: contract.language, starts_on: contract.starts_on, expires_on: contract.expires_on, technician_id: contract.technician_id || null, branch_id: contract.branch_id || null,
-    parent_contract_id: parent?.id || null,
+    parent_contract_id: mode === 'new' ? null : parent?.id || null,
     contract_data: { ...contract.contract_data, contract_type: contract.contract_type, history_action: mode },
   };
-  if (contract.contract_number?.trim()) payload.contract_number = contract.contract_number.trim();
+  // New saves always use the database-generated number, never a previous number.
   return payload;
 }
 export async function listContracts() {

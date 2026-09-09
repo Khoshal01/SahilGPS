@@ -1,4 +1,12 @@
 const labels = {
+ 'Inactive': ['غیرفعال','غیرفعال'],
+ 'Only active staff can be assigned to a contract.': ['فقط کارمند فعال برای قرارداد انتخاب شده می‌تواند.','یوازې فعال کارکوونکي قرارداد ته ټاکل کېدای شي.'],
+  'Select contract': ['انتخاب قرارداد', 'قرارداد وټاکئ'],
+  'Select a contract first.': ['ابتدا قرارداد را انتخاب کنید.', 'لومړی قرارداد وټاکئ.'],
+  'Select the contract before recording a company payment.': ['قبل از ثبت پرداخت شرکت، قرارداد را انتخاب کنید.', 'د شرکت د تادیې له ثبت مخکې قرارداد وټاکئ.'],
+  'Select a contract and enter a valid payment amount and date.': ['قرارداد را انتخاب و مبلغ و تاریخ پرداخت معتبر وارد کنید.', 'قرارداد وټاکئ او د تادیې معتبر مبلغ او نېټه ولیکئ.'],
+  'Select an active contract assigned to this company.': ['قرارداد فعال مربوط به این شرکت را انتخاب کنید.', 'د دې شرکت اړوند فعال قرارداد وټاکئ.'],
+  'Payment exceeds the selected contract remaining balance.': ['پرداخت بیشتر از مبلغ باقی‌مانده قرارداد انتخاب‌شده است.', 'تادیه د ټاکل شوي قرارداد له پاتې مبلغ زیاته ده.'],
   'Search contract or name': ['جستجوی قرارداد یا نام', 'قرارداد یا نوم ولټوئ'],
   'No contracts found.': ['قراردادی یافت نشد.', 'قرارداد ونه موندل شو.'],
   'Branch and technician payments must be entered using Record payment in Finance. Saving a contract does not record money received.': ['پرداخت نمایندگی و تخنیکر را با دکمه ثبت پرداخت در بخش مالی وارد کنید. ذخیره قرارداد به معنی دریافت پول نیست.', 'د څانګې او تخنیکر تادیې په مالي برخه کې د تادیې ثبت تڼۍ له لارې ولیکئ. د قرارداد خوندي کول د پیسو ترلاسه کول نه دي.'],

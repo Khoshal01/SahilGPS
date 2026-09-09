@@ -7,10 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:finance": "node --test src/features/finance/financeLedger.test.js src/lib/contractFinance.test.js scripts/company-payments-db.test.mjs scripts/contract-document.test.mjs scripts/contract-numbering.test.mjs"
+    "test:finance": "node --test src/features/finance/financeLedger.test.js src/lib/contractFinance.test.js scripts/company-payments-db.test.mjs scripts/contract-document.test.mjs scripts/contract-numbering.test.mjs",
+    "test:staff": "node --test src/lib/staffSpreadsheet.test.js scripts/staff-status-db.test.mjs scripts/staff-selector.test.mjs",
+    "test:records": "node --test src/lib/recordsSpreadsheet.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
+    "exceljs": "^4.4.0",
     "html2pdf.js": "^0.14.0",
     "lucide-react": "^0.468.0",
     "pdf-lib": "^1.17.1",

@@ -73,9 +73,24 @@ test('PostgreSQL company accounting migration and payment transactions', async t
       assert.equal(Number((await db.query('select sum(amount) as paid from public.finance_records where contract_id=$1',[id])).rows[0].paid),100)
       assert.equal((await db.query('select * from public.finance_receipt_corrections')).rows.length,1)
     })
+    await t.test('company payment targets only the selected contract and validates its balance', async () => {
+      await db.exec('reset role')
+      await db.exec(await readFile('supabase/migrations/202609080005_company_contract_payment.sql','utf8'))
+      await db.exec('set role authenticated')
+      const chosen = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', other = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', paymentId = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+      await add(chosen); await add(other)
+      const selectedPay = (contractId, amount, id = paymentId) => db.query('select public.record_company_payment($1,$2,$3,$4,$5)',[company,contractId,amount,'2026-09-08',id])
+      await selectedPay(chosen,1000)
+      await selectedPay(chosen,1000)
+      assert.equal(Number((await db.query('select sum(amount) as paid from public.finance_records where contract_id=$1',[chosen])).rows[0].paid),1000)
+      assert.equal((await db.query('select * from public.finance_records where contract_id=$1',[other])).rows.length,0)
+      await assert.rejects(selectedPay(other,1000), /request has changed/)
+      await assert.rejects(selectedPay(chosen,4500,'abababab-abab-4bab-8bab-abababababab'), /selected contract remaining balance/)
+      await assert.rejects(selectedPay('cccccccc-cccc-4ccc-8ccc-cccccccccccc',100,'acacacac-acac-4cac-8cac-acacacacacac'), /active contract assigned/)
+    })
     await t.test('another user cannot record a company payment', async () => {
       await db.exec("select set_config('test.user','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false)")
-      await assert.rejects(pay(1,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'), /Company not found/)
+      await assert.rejects(db.query('select public.record_company_payment($1,$2,$3,$4,$5)',[company,first,1,'2026-09-08','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb']), /Company not found/)
     })
   } finally { await db.close() }
 })

@@ -1,3 +1,4 @@
+import { staffStatus } from '../../lib/staffStatus'
 import { allRows } from '../../lib/allRows';
 import { financeBalances } from '../finance/financeLedger';
 import ContractFinanceFields from './ContractFinanceFields';
@@ -30,15 +31,18 @@ export default function ContractManager({ language = 'en' }) {
   };
   const refreshReferences = async () => {
     if (!supabase) return;
-    const [customers, technicians, companies, branches] = await Promise.all([
+    const [customers, technicians, companies, branches, employees] = await Promise.all([
       supabase.from('customers').select('id, full_name, phone_number, nid, province, customer_role').eq('customer_role', 'owner').order('full_name'),
-      supabase.from('technicians').select('id, technician_code, full_name, status, branch_id').eq('status', 'active').order('full_name'),
+      supabase.from('technicians').select('id, technician_code, full_name, status, branch_id, nid').order('full_name'),
       supabase.from('transportation_companies').select('id, name, company_owner, phone_number, address').order('name'),
       supabase.from('branches').select('id, branch_name, branch_code').order('branch_name'),
-    ]);
-    setReferences({ owners: customers.data || [], technicians: technicians.data || [], companies: companies.data || [], branches: branches.data || [] });
+      supabase.from('employees').select('nid,employment_status'),
+    ].map(allRows));
+    const referenceError = [customers, technicians, companies, branches, employees].find(result => result.error)?.error;
+    if (referenceError) { setNotice(ui(referenceError.message)); setReferences(previous => ({ ...previous, technicians: [] })); return; }
+    setReferences({ owners: customers.data || [], technicians: (technicians.data || []).map(technician => ({ ...technician, status: staffStatus(technician, employees.data || []) })), companies: companies.data || [], branches: branches.data || [] });
   };
-  useEffect(() => { refresh(); refreshReferences(); }, []);
+  useEffect(() => { refresh(); refreshReferences(); window.addEventListener('focus', refreshReferences); return () => window.removeEventListener('focus', refreshReferences); }, []);
   const open = (record, action, scroll = true) => {
     if (scroll) showEditor();
     setParent(record); setMode(action); setNotice('');
@@ -56,6 +60,12 @@ export default function ContractManager({ language = 'en' }) {
     if (lock.current) return;
     lock.current = true; setSaving(true); setNotice('');
     try {
+      if (contract.technician_id) {
+        const technician = await supabase.from('technicians').select('id,nid,status').eq('id',contract.technician_id).single();
+        const employees = await allRows(supabase.from('employees').select('nid,employment_status'));
+        if (technician.error || employees.error) throw technician.error || employees.error;
+        if (staffStatus(technician.data,employees.data) !== 'active') throw new Error('Only active staff can be assigned to a contract.');
+      }
       const saved = await insertContract(contractPayload(contract, mode, parent));
       await refresh(); open(saved, 'view');
       setNotice(ui("قرارداد ذخیره شد. نسخه‌های قبلی محفوظ است. / Saved; previous contracts are preserved."));

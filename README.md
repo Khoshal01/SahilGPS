@@ -27,3 +27,11 @@ Regression checks: `npm run test:finance` (ledger arithmetic, company transactio
 Run `supabase/migrations/202609080002_contract_numbering.sql` in Supabase SQL Editor. New records receive a new sequential contract number even when older imported numbers exceed the previous sequence. The frontend no longer submits a manually copied contract number. Existing documents and records are preserved.
 
 Finance now displays each contract underneath its branch/technician group, including paid records when the checkbox is selected. Recent accounting controls use the selected English, Dari, or Pashto language. The document's total-amount cell has extra padding and separate lines for words and numbers; discount and payment-status fields are still excluded from the document.
+
+## Staff Excel tools and availability
+
+Technicians and Employees each provide Export Excel, Download template, and Import Excel. Imports add new records after validation and preview; they do not overwrite existing staff. Duplicate NIDs are rejected. Use text cells for phone numbers and NIDs to retain leading zeros. Photos and document attachments remain managed in the staff form.
+
+Contract technician availability also respects the employee record with the same Tazkira/NID. Inactive entries are dimmed and disabled; suspended entries are hidden. Both technician and matching employee must be active to assign a new contract. Existing contract documents retain their recorded names.
+
+Run `supabase/migrations/202609080006_staff_status.sql` to enable the suspended technician status and enforce availability at the database boundary. Run `npm run test:staff` for import/export and availability checks.

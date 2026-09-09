@@ -1,0 +1,65 @@
+import { buildMinistryReport } from './ministry.js'
+import { financeBalances } from '../features/finance/financeLedger.js'
+import { netAmount } from './contractFinance.js'
+export const reportKinds=['today','installations','ministry','salary','inventory','branch','company','expenses']
+export const localToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kabul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+export const validReportDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d || '')&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
+const sum=(rows,key)=>Math.round(rows.reduce((n,r)=>n+Number(r[key] || 0),0)*100)/100
+const dateOf=c=>String(c.starts_on || c.contract_data?.starts_on || '').slice(0,10)
+const isInstall=c=>c.finance_active!==false && c.contract_operation!=='update' && !['renewal','extension'].includes(c.contract_data?.contract_type) && c.contract_data?.history_action!=='renewal'
+const months=c=>Number(c.contract_term_months) || (c.starts_on&&c.expires_on?(new Date(c.expires_on).getUTCFullYear()-new Date(c.starts_on).getUTCFullYear())*12+new Date(c.expires_on).getUTCMonth()-new Date(c.starts_on).getUTCMonth():0)
+export function buildReport(kind,filters,data) {
+ if(kind==='ministry')return buildMinistryReport(filters,data)
+ if(!reportKinds.includes(kind))throw new Error('invalid')
+ const f={...filters};if(kind==='today'){f.start=localToday();f.end=f.start;f.allTime=false}
+ if(!f.allTime&&(!validReportDate(f.start)||!validReportDate(f.end)||f.start>f.end))throw new Error('invalid')
+ if(kind==='salary'&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(f.month || ''))throw new Error('invalid')
+ const within=d=>!!d&&(f.allTime || (d>=f.start&&d<=f.end))
+ const {contracts=[],branches=[],technicians=[],employees=[],companies=[],finance=[],expenses=[],stock=[],bd=[],bs=[],td=[],ts=[],sales=[]}=data
+ const branchName=id=>id?branches.find(b=>b.id===id)?.branch_name || '—':'@mainOffice'
+ const techName=id=>technicians.find(t=>t.id===id)?.full_name || '—'
+ const companyId=c=>c.transportation_company_id || c.contract_data?.transportation_company_id
+ const active=contracts.filter(c=>c.finance_active!==false)
+ let installed=contracts.filter(isInstall).filter(c=>within(dateOf(c)))
+ if(f.branchId)installed=installed.filter(c=>(c.branch_id || 'main')===f.branchId)
+ if(f.term)installed=installed.filter(c=>months(c)===Number(f.term))
+ if(kind==='company'){if(!companies.some(c=>c.id===f.companyId))throw new Error('invalid');installed=installed.filter(c=>companyId(c)===f.companyId)}
+ if(kind==='branch'&&!branches.some(b=>b.id===f.branchId))throw new Error('invalid')
+ const installRows=installed.map(c=>({date:dateOf(c),contract:c.contract_number,plate:c.contract_data?.plate_number || '—',branchName:branchName(c.branch_id),technician:techName(c.technician_id),term:months(c),imei:c.contract_data?.imei || '',sim:c.contract_data?.sim_number || '',companyName:companies.find(x=>x.id===companyId(c))?.name || c.contract_data?.company_name || ''})).sort((a,b)=>a.date.localeCompare(b.date))
+ const report={kind,filters:f,generatedAt:new Date().toISOString(),summary:[],notes:[],sections:[]}
+ const section=(title,columns,rows)=>report.sections.push({title,columns,rows})
+ if(['today','installations','ministry','company','branch'].includes(kind)){
+ report.summary.push(['count',installed.length],['year',installed.filter(c=>months(c)===12).length],['halfYear',installed.filter(c=>months(c)===6).length]);report.notes.push('installationNote')
+ if(kind==='company')report.summary.push(['companyName',companies.find(c=>c.id===f.companyId).name])
+ if(f.branchId)report.summary.push(['branchName',branchName(f.branchId==='main'?null:f.branchId)])
+ const groups=new Map();for(const row of installRows){const group=groups.get(row.branchName)||{branchName:row.branchName,count:0,year:0,halfYear:0};group.count++;if(row.term===12)group.year++;if(row.term===6)group.halfYear++;groups.set(row.branchName,group)}
+ section('byBranch',['branchName','count','year','halfYear'],[...groups.values()]);section('details',['date','contract','plate','branchName','technician','term','imei','sim','companyName'],installRows)
+ if(kind==='ministry')report.notes.push('ministryNote')
+ }
+ if(kind==='salary'){
+ const employee=employees.find(e=>e.id===f.employeeId);if(!employee)throw new Error('invalid')
+ const payments=finance.filter(r=>r.record_type==='salary'&&r.employee_id===employee.id).sort((a,b)=>a.record_date.localeCompare(b.record_date));const paid=sum(payments.filter(r=>r.record_date.startsWith(f.month)),'amount')
+ report.summary=[['employee',employee.full_name],['month',f.month],['monthlySalary',Number(employee.salary || 0)],['paid',paid],['remaining',Math.max(Number(employee.salary || 0)-paid,0)],['totalPaid',sum(payments,'amount')]];report.notes.push('salaryNote');section('payments',['date','amount'],payments.map(r=>({date:r.record_date,amount:r.amount})))
+ }
+ if(kind==='inventory'){
+ const rows=[]
+ for(const r of stock)if(within(r.received_on))rows.push({date:r.received_on,kind:'@'+(r.kind==='device'?'device':'simCard'),movement:'@stockIn',model:r.device_model,brand:r.device_brand,imei:r.device_imei,provider:r.sim_provider_name,sim:r.sim_number,quantity:r.quantity,responsible:'@mainOffice'})
+ for(const [list,itemKind,owner] of [[bd,'device','branch'],[bs,'simCard','branch'],[td,'device','technician'],[ts,'simCard','technician']])for(const r of list)if(within(r.assigned_on))rows.push({date:r.assigned_on,kind:'@'+itemKind,movement:'@assigned',model:r.device_model,imei:r.device_imei,provider:r.sim_provider_name,sim:r.sim_number,quantity:r.quantity,responsible:owner==='branch'?branchName(r.branch_id):techName(r.technician_id),branchName:owner==='branch'?branchName(r.branch_id):'',technician:owner==='technician'?techName(r.technician_id):''})
+ for(const r of sales)if(within(r.sale_date))rows.push({date:r.sale_date,kind:'@device',movement:'@sold',model:r.product_name,imei:r.device_imei,quantity:r.quantity,responsible:r.customer_name})
+ report.summary=[['devicesAdded',sum(rows.filter(r=>r.kind==='@device'&&r.movement==='@stockIn'),'quantity')],['simsAdded',sum(rows.filter(r=>r.kind==='@simCard'&&r.movement==='@stockIn'),'quantity')],['devicesAssigned',sum(rows.filter(r=>r.kind==='@device'&&r.movement==='@assigned'),'quantity')],['simsAssigned',sum(rows.filter(r=>r.kind==='@simCard'&&r.movement==='@assigned'),'quantity')]]
+ section('details',['date','kind','movement','model','brand','imei','provider','sim','quantity','responsible','branchName','technician'],rows.sort((a,b)=>a.date.localeCompare(b.date)))
+ }
+ if(kind==='branch'&&f.mode==='finance'){
+ const branch=branches.find(b=>b.id===f.branchId),end=f.allTime?'9999-12-31':f.end
+ const through=active.filter(c=>dateOf(c)<=end),records=finance.filter(r=>r.record_date<=end)
+ const group=financeBalances(through,records,branches,technicians).find(g=>g.ownerType==='branch'&&g.ownerId===branch.id)
+ const branchContracts=active.filter(c=>c.branch_id===branch.id&&within(dateOf(c)))
+ const receipts=finance.filter(r=>r.record_type==='collection'&&r.recipient_type!=='company'&&within(r.record_date)&& (contracts.find(c=>c.id===r.contract_id)?.branch_id || r.branch_id)===branch.id && contracts.find(c=>c.id===r.contract_id)?.payment_responsibility!=='company')
+ const commission=branchContracts.reduce((n,c)=>{const allocation=finance.filter(r=>r.record_type==='contract_allocation'&&r.contract_id===c.id);if(allocation.length)return n+sum(allocation,'branch_share');const prefix=isInstall(c)?'install':'update';const key=prefix+(months(c)===12?'_one_year_percentage':'_six_month_percentage');return n+netAmount(c)*Number(branch[key] || 0)/100},0)
+ report.summary.push(['received',sum(receipts,'amount')],['commission',Math.round(commission*100)/100],['closing',group?.remaining || 0]);report.notes.push('commissionNote','periodNote');section('payments',['date','contract','amount'],receipts.map(r=>({date:r.record_date,contract:contracts.find(c=>c.id===r.contract_id)?.contract_number || '',amount:r.amount})))
+ }
+ if(kind==='expenses'){
+ const rows=expenses.filter(r=>within(r.expense_date)).map(r=>({date:r.expense_date,reason:r.reason,responsible:r.branch_id?branchName(r.branch_id):r.technician_id?techName(r.technician_id):r.employee_id?employees.find(e=>e.id===r.employee_id)?.full_name || '—':'@mainOffice',amount:Number(r.amount)})).sort((a,b)=>a.date.localeCompare(b.date));report.summary=[['total',sum(rows,'amount')]];section('details',['date','reason','responsible','amount'],rows)
+ }
+ return report
+}

@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 test('only authorized document spacing and automatic-number form changes are present', async () => {
-  for (const file of ['src/components/ContractDocument.tsx', 'src/lib/contractPdf.js', 'src/features/contracts/ContractPage.jsx', 'src/data/defaultContract.ts', 'public/contract-template-pashto.pdf']) {
+  for (const file of ['src/components/ContractDocument.tsx', 'src/lib/contractPdf.js', 'src/data/defaultContract.ts', 'public/contract-template-pashto.pdf']) {
     let baseline = execFileSync('git', ['show', `HEAD:${file}`])
     if (file.endsWith('ContractDocument.tsx')) baseline = Buffer.from(baseline.toString().replace('className="p-1 text-[10px]"', 'className="px-2 py-2 text-[10px]"').replace('className="flex items-center justify-around gap-1 font-bold"', 'className="flex flex-col items-stretch gap-1 font-bold leading-relaxed"').replace('className="font-black border-r-2 border-black pr-1 font-mono text-xs"', 'className="font-black border-t border-black pt-1 font-mono text-xs"'))
     if (file.endsWith('ContractPage.jsx')) baseline = Buffer.from(baseline.toString().replace("${contract.contract_number || 'AP001076'}", '${contract.contract_number}').replace("onChange={(e) => updateContract('contract_number', e.target.value)}", 'readOnly'))

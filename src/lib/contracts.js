@@ -16,10 +16,11 @@ export function contractPayload(contract, mode, parent) {
   if (!validDate(contract.starts_on) || !validDate(contract.expires_on) || contract.expires_on <= contract.starts_on) throw new Error('تاریخ ختم باید بعد از تاریخ آغاز باشد.');
   const payload = { ...financeSettings(contract),
     language: contract.language, starts_on: contract.starts_on, expires_on: contract.expires_on, technician_id: contract.technician_id || null, branch_id: contract.branch_id || null,
-    parent_contract_id: mode === 'new' ? null : parent?.id || null,
-    contract_data: { ...contract.contract_data, contract_type: contract.contract_type, history_action: mode },
+    parent_contract_id: mode === 'edit' ? parent?.parent_contract_id || null : mode === 'new' ? null : parent?.id || null,
+    contract_data: { ...contract.contract_data, contract_type: contract.contract_type, history_action: mode === 'edit' ? parent?.contract_data?.history_action : mode },
   };
-  // New saves always use the database-generated number, never a previous number.
+  if(mode==='edit'){payload.initial_payment=parent.initial_payment;payload.contract_data={...parent.contract_data,...payload.contract_data};for(const key of ['contract_term_months','contract_operation'])if(contract[key]!==undefined)payload[key]=contract[key]}
+  // Inserts receive a database-generated number; updates never change identity.
   return payload;
 }
 export async function listContracts() {
@@ -37,4 +38,15 @@ export async function insertContract(payload) {
   const { data, error } = await supabase.from('contracts').insert(payload).select().single();
   if (error) throw error;
   return data;
+}
+
+export async function updateContract(payload, original) {
+  if (!original?.id) throw new Error('Contract not found. Refresh and try again.')
+  const changes=Object.fromEntries(Object.entries(payload).filter(([key,value])=>JSON.stringify(value)!==JSON.stringify(original[key])))
+  if(!Object.keys(changes).length)return original
+  let query=supabase.from('contracts').update(changes).eq('id',original.id)
+  if(original.updated_at)query=query.eq('updated_at',original.updated_at)
+  const {data,error}=await query.select().single()
+  if(error)throw error
+  return data
 }

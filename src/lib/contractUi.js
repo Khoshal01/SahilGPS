@@ -1,5 +1,8 @@
 import { financeUi } from './financeUi'
 const messages = {
+ "Contract saved successfully.": {en:"Contract saved successfully.",fa:"قرارداد با موفقیت ذخیره شد.",ps:"قرارداد په بریالیتوب خوندي شو."},
+ "Edits update the same contract. Renewals create a new contract.": {en:"Edits update the same contract. Renewals create a new contract.",fa:"ویرایش در همان قرارداد ذخیره می‌شود. تمدید قرارداد جدید ایجاد می‌کند.",ps:"سمون په هماغه قرارداد کې خوندي کېږي. تمدید نوی قرارداد جوړوي."},
+
   "ثبت و صدور قرارداد افغان پناه (GPS)": {
     "fa": "ثبت و صدور قرارداد افغان پناه (GPS)",
     "en": "Afghan Panah GPS contract",

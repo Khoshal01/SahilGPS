@@ -4,7 +4,7 @@ import * as XLSX from 'xlsx'
 import { recordsWorkbook, parseRecordRows } from './recordsSpreadsheet.js'
 import { translate } from './i18n.js'
 const branches=[{id:'b',branch_name:'Balkh'}], technicians=[{id:'t',full_name:'Hussain'}]
-const branch={branch_name:'Kabul',branch_location:'Kabul',agent_name:'Ahmad',agent_phone_number:'0700123456',install_one_year_percentage:20,install_six_month_percentage:0,update_one_year_percentage:15,update_six_month_percentage:10}
+const branch={branch_name:'Kabul',branch_location:'Kabul',agent_name:'Ahmad',agent_phone_number:'0700123456',install_one_year_amount:1200,install_six_month_amount:0,update_one_year_amount:15,update_six_month_amount:10}
 const expenses=['admin','branch','technician'].map(type=>({reason:'Office cost',responsibility_type:type,branch_id:type==='branch'?'b':null,technician_id:type==='technician'?'t':null,expense_date:'2026-09-08',amount:1250.50}))
 for(const language of ['en','fa','ps'])for(const kind of ['branch','expense'])test(`${kind} Excel roundtrip in ${language}`,()=>{
  const t=translate(language),records=kind==='branch'?[branch]:expenses
@@ -12,9 +12,9 @@ for(const language of ['en','fa','ps'])for(const kind of ['branch','expense'])te
  const parsed=parseRecordRows(XLSX.utils.sheet_to_json(loaded.Sheets[loaded.SheetNames[0]],{defval:''}),kind,branches,technicians,[],t)
  assert.deepEqual(parsed,records)
 })
-test('invalid percentages, duplicate branch names and invalid expenses are rejected',()=>{
+test('invalid amounts, duplicate branch names and invalid expenses are rejected',()=>{
  const t=translate('en')
- assert.throws(()=>parseRecordRows([{...branch,install_one_year_percentage:101}],'branch',branches,technicians,[],t),/Percentage/)
+ assert.throws(()=>parseRecordRows([{...branch,install_one_year_amount:-1}],'branch',branches,technicians,[],t),/non-negative/)
  assert.throws(()=>parseRecordRows([branch,branch],'branch',branches,technicians,[],t),/already exists/)
  assert.throws(()=>parseRecordRows([{...expenses[1],branch_id:'missing'}],'expense',branches,technicians,[],t))
  assert.throws(()=>parseRecordRows([{...expenses[0],amount:0}],'expense',branches,technicians,[],t))

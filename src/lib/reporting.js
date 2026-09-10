@@ -1,3 +1,4 @@
+import {branchCommission} from './branchCommission.js'
 import { buildMinistryReport } from './ministry.js'
 import { financeBalances } from '../features/finance/financeLedger.js'
 import { netAmount } from './contractFinance.js'
@@ -55,7 +56,7 @@ export function buildReport(kind,filters,data) {
  const group=financeBalances(through,records,branches,technicians).find(g=>g.ownerType==='branch'&&g.ownerId===branch.id)
  const branchContracts=active.filter(c=>c.branch_id===branch.id&&within(dateOf(c)))
  const receipts=finance.filter(r=>r.record_type==='collection'&&r.recipient_type!=='company'&&within(r.record_date)&& (contracts.find(c=>c.id===r.contract_id)?.branch_id || r.branch_id)===branch.id && contracts.find(c=>c.id===r.contract_id)?.payment_responsibility!=='company')
- const commission=branchContracts.reduce((n,c)=>{const allocation=finance.filter(r=>r.record_type==='contract_allocation'&&r.contract_id===c.id);if(allocation.length)return n+sum(allocation,'branch_share');const prefix=isInstall(c)?'install':'update';const key=prefix+(months(c)===12?'_one_year_percentage':'_six_month_percentage');return n+netAmount(c)*Number(branch[key] || 0)/100},0)
+ const commission=branchContracts.reduce((n,c)=>{const allocation=finance.filter(r=>r.record_type==='contract_allocation'&&r.contract_id===c.id);if(allocation.length)return n+sum(allocation,'branch_share');return n+branchCommission(branch,c)},0)
  report.summary.push(['received',sum(receipts,'amount')],['commission',Math.round(commission*100)/100],['closing',group?.remaining || 0]);report.notes.push('commissionNote','periodNote');section('payments',['date','contract','amount'],receipts.map(r=>({date:r.record_date,contract:contracts.find(c=>c.id===r.contract_id)?.contract_number || '',amount:r.amount})))
  }
  if(kind==='expenses'){

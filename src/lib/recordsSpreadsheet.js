@@ -2,12 +2,12 @@ import { expenseOwnerOptions } from './expenseOwners.js'
 import * as XLSX from 'xlsx'
 import { translate } from './i18n.js'
 const columns = {
- branch: [['branch_name','branchName','Branch name'],['branch_location','branchLocation','Branch location'],['agent_name','agentName','Agent name'],['agent_phone_number','agentPhone','Agent phone number'],['install_one_year_percentage','install12','1-year installation (%)'],['install_six_month_percentage','install6','6-month installation (%)'],['update_one_year_percentage','update12','1-year update (%)'],['update_six_month_percentage','update6','6-month update (%)']],
+ branch: [['branch_name','branchName','Branch name'],['branch_location','branchLocation','Branch location'],['agent_name','agentName','Agent name'],['agent_phone_number','agentPhone','Agent phone number'],['install_one_year_amount','install12','1-year installation (AFN)'],['install_six_month_amount','install6','6-month installation (AFN)'],['update_one_year_amount','update12','1-year update (AFN)'],['update_six_month_amount','update6','6-month update (AFN)']],
  expense: [['reason','reason','Reason'],['responsibility_type','responsibleFor','Responsible for'],['expense_date','date','Date'],['amount','amount','Amount']]
 }
 const str = value => String(value ?? '').trim()
 const normalize = value => str(value).toLowerCase().replace(/[\s_]+/g,'')
-const label = (column,t) => t[column[1]] || column[2]
+const label = (column,t) => (t[column[1]] || column[2])+(column[0].endsWith('_amount')?' (AFN)':'')
 export function recordsWorkbook(kind,records,branches,technicians,t,template=false,employees=[]) {
  const data=[columns[kind].map(column=>label(column,t))]
  if(!template) for(const record of records) data.push(columns[kind].map(([key])=>key==='responsibility_type' ? expenseOwnerOptions(branches,technicians,employees,t).find(option=>option.value===(record.responsibility_type==='admin'?'admin':record.responsibility_type+':'+record[record.responsibility_type+'_id']))?.label || '' : key==='branch_id' ? branches.find(item=>item.id===record.branch_id)?.branch_name || record.branch_id || '' : key==='technician_id' ? technicians.find(item=>item.id===record.technician_id)?.full_name || record.technician_id || '' : record[key] ?? ''))
@@ -26,7 +26,7 @@ export function parseRecordRows(rows,kind,branches,technicians,existing,t,employ
    for(const column of columns.branch) if(!data[column[0]])fail(`${label(column,t)} — ${t.required || 'Required'}`)
    if(seen.has(normalize(data.branch_name)))fail(t.duplicateBranch)
    seen.add(normalize(data.branch_name))
-   for(const key of Object.keys(data).filter(key=>key.endsWith('_percentage'))){data[key]=Number(data[key].replace(/%$/,''));if(!Number.isFinite(data[key])||data[key]<0||data[key]>100)fail(t.invalidPercentage)}
+   for(const key of Object.keys(data).filter(key=>key.endsWith('_amount'))){data[key]=Number(data[key]);if(!Number.isFinite(data[key])||data[key]<0)fail(t.invalidCommissionAmount)}
   } else {
    if(!data.reason)fail(t.reason)
    const types=[['admin','administration'],['branch','branch'],['technician','technician'],['employee','employee']]

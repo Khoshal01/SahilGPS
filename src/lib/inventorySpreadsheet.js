@@ -79,7 +79,7 @@ export async function parseAssignmentWorkbook(file, { kind, assigneeLabel, assig
     if (!name) missing.push(assigneeLabel)
     else if (!item[assigneeIdKey]) missing.push(`${assigneeLabel} (${name} was not found in the system)`)
     if (kind === 'device') { if (!item.device_model) missing.push('Device Model'); if (!item.device_imei) missing.push('Device IMEI') } else { if (!item.sim_provider_name) missing.push('SIM Provider Name'); if (!item.sim_number) missing.push('SIM Number') }
-    if (!Number.isFinite(item.quantity) || item.quantity <= 0) missing.push('Quantity')
+    if (!Number.isInteger(item.quantity) || item.quantity <= 0 || (kind === 'device' && item.quantity !== 1)) missing.push('Quantity')
     if (!item.assigned_on) missing.push('Date')
     if (missing.length) errors.push(`Row ${rowNumber}: ${missing.join(', ')} is missing or invalid.`)
     else valid.push(item)

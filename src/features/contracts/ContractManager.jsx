@@ -8,7 +8,7 @@ import { downloadContractPdf } from '../../lib/contractPdf';
 import { contractUi } from '../../lib/contractUi';
 import React, { useEffect, useRef, useState } from 'react';
 import ContractPage, { INITIAL_CONTRACT } from './ContractPage';
-import { contractPayload, insertContract, updateContract, listContracts, matchesContract } from '../../lib/contracts';
+import { saveContract, listContracts, matchesContract } from '../../lib/contracts';
 import { supabase } from '../../lib/supabase';
 
 const blank = () => ({ contract_number: '', language: 'fa', starts_on: new Date().toISOString().slice(0, 10), expires_on: '', contract_type: 'new', contract_data: Object.fromEntries(Object.keys(INITIAL_CONTRACT.contract_data).map(key => [key, ''])) });
@@ -66,8 +66,7 @@ export default function ContractManager({ language = 'en' }) {
         if (technician.error || employees.error) throw technician.error || employees.error;
         if (staffStatus(technician.data,employees.data) !== 'active') throw new Error('Only active staff can be assigned to a contract.');
       }
-      const payload=contractPayload(contract,mode,parent);
-      const saved = mode==='edit'?await updateContract(payload,parent):await insertContract(payload);
+      const saved = await saveContract(contract, mode, parent);
       await refresh(); open(saved, 'view');
       setNotice(ui("Contract saved successfully."));
     } catch (error) { setNotice(ui(error.message)); }

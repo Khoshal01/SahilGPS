@@ -1,5 +1,9 @@
+import {installationText} from './installationText'
 import { financeUi } from './financeUi'
 const messages = {
+ "Open Edit before saving this contract.": {en:"Open Edit before saving this contract.",fa:"برای ذخیره این قرارداد، ابتدا ویرایش را باز کنید.",ps:"د دې قرارداد د خوندي کولو لپاره لومړی سمون پرانیزئ."},
+ "Contract not found. Refresh and try again.": {en:"Contract not found. Refresh and try again.",fa:"قرارداد یافت نشد. صفحه را تازه کرده دوباره تلاش کنید.",ps:"قرارداد ونه موندل شو. پاڼه تازه او بیا هڅه وکړئ."},
+
  "Contract saved successfully.": {en:"Contract saved successfully.",fa:"قرارداد با موفقیت ذخیره شد.",ps:"قرارداد په بریالیتوب خوندي شو."},
  "Edits update the same contract. Renewals create a new contract.": {en:"Edits update the same contract. Renewals create a new contract.",fa:"ویرایش در همان قرارداد ذخیره می‌شود. تمدید قرارداد جدید ایجاد می‌کند.",ps:"سمون په هماغه قرارداد کې خوندي کېږي. تمدید نوی قرارداد جوړوي."},
 
@@ -440,4 +444,4 @@ const messages = {
   }
 };
 
-export const contractUi = (language = "en") => (text) => messages[text]?.[language] || messages[text]?.en || financeUi(language)(text);
+export const contractUi = (language = "en") => (text) => messages[text]?.[language] || messages[text]?.en || financeUi(language)(installationText(text,language));

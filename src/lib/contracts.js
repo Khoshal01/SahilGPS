@@ -50,3 +50,15 @@ export async function updateContract(payload, original) {
   if(error)throw error
   return data
 }
+
+// Only explicit creation actions may insert. A saved/viewed contract is never a new one.
+export async function saveContract(contract, mode, original) {
+  if (mode === 'view') throw new Error('Open Edit before saving this contract.');
+  if (!['new', 'edit', 'renewal'].includes(mode)) throw new Error('Open Edit before saving this contract.');
+  if (mode === 'edit' && (!original?.id || contract.id !== original.id))
+    throw new Error('Contract not found. Refresh and try again.');
+  if (mode === 'new' && (contract.id || contract.contract_number || original))
+    throw new Error('Open Edit before saving this contract.');
+  const payload = contractPayload(contract, mode, original);
+  return mode === 'edit' ? updateContract(payload, original) : insertContract(payload);
+}

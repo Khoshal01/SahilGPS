@@ -61,7 +61,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
   const [isDownloading, setIsDownloading] = useState(false);
   const d = contract.contract_data;
   const selectOwner = (id) => { const owner = references.owners.find(item => item.id === id); if (!owner) return; setContract(prev => ({ ...prev, contract_data: { ...prev.contract_data, customer_id: owner.id, owner_name: owner.full_name, owner_phone: owner.phone_number, nid: owner.nid, owner_address: owner.province } })); };
-  const selectTechnician = (id) => { const technician = references.technicians.find(item => item.id === id); if (!technician || technician.status !== 'active') return; setContract(prev => ({ ...prev, technician_id: technician.id, contract_data: { ...prev.contract_data, technician_name: technician.full_name } })); };
+  const selectTechnician = (id) => { const technician = references.technicians.find(item => item.id === id); if (!technician || technician.status !== 'active') return; setContract(prev => ({ ...prev, technician_id: technician.id, branch_id: technician.branch_id || null, contract_data: { ...prev.contract_data, technician_name: technician.full_name } })); };
   const selectBranch = (id) => { setContract(prev => ({ ...prev, branch_id: id || null, technician_id: null, contract_data: { ...prev.contract_data, technician_name: '' } })); };
   const selectCompany = (id) => { const company = references.companies.find(item => item.id === id); if (!company) return; setContract(prev => ({ ...prev, contract_data: { ...prev.contract_data, transportation_company_id: company.id, company_name: company.name, company_owner: company.company_owner || '', company_phone: company.phone_number || '', company_address: company.address || '' } })); };
 

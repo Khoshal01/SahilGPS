@@ -21,7 +21,7 @@ test('only authorized document spacing and automatic-number form changes are pre
 test('internal discount and payment fields produce identical printable HTML', async () => {
   await mkdir('tmp', { recursive: true })
   const output = path.resolve('tmp/contract-document-test.mjs')
-  await build({ entryPoints: ['src/components/ContractDocument.tsx'], outfile: output, bundle: true, platform: 'node', format: 'esm', packages: 'external', define: { 'import.meta.env.BASE_URL': '"/"' } })
+  await build({ entryPoints: ['src/components/ContractDocument.tsx'], outfile: output, bundle: true, platform: 'node', format: 'esm', packages: 'external', define: {'import.meta.env':'{}'}, define: { 'import.meta.env.BASE_URL': '"/"' } })
   const { ContractDocument } = await import(pathToFileURL(output).href)
   const contract = { contract_number: 'AP001', language: 'fa', contract_type: 'new', contract_data: { total_amount: 5400, total_amount_number: '5400', total_amount_words: 'Original amount', company_name: 'Company', owner_name: 'Owner' } }
   const original = renderToStaticMarkup(React.createElement(ContractDocument, { contract }))
@@ -35,7 +35,7 @@ test('internal discount and payment fields produce identical printable HTML', as
 test('blank contract keeps all statuses available and payment amount editable', async () => {
   const output = path.resolve('tmp/contract-finance-fields-test.mjs')
   await mkdir('tmp', { recursive: true })
-  await build({ entryPoints: ['src/features/contracts/ContractFinanceFields.jsx'], outfile: output, bundle: true, platform: 'node', format: 'esm', packages: 'external' })
+  await build({ entryPoints: ['src/features/contracts/ContractFinanceFields.jsx'], outfile: output, bundle: true, platform: 'node', format: 'esm', packages: 'external', define: {'import.meta.env':'{}'} })
   try {
     const { default: Fields } = await import(pathToFileURL(output).href)
     for (const selection of [undefined, 'Paid', 'Partial paid', 'Unpaid']) {
@@ -52,8 +52,8 @@ test('blank contract keeps all statuses available and payment amount editable', 
 
 test('new form labels follow Dari and Pashto, and finance shows more than two records', async () => {
   const fieldsOutput = path.resolve('tmp/translated-finance-test.mjs'), listOutput = path.resolve('tmp/assigned-list-test.mjs')
-  await build({ entryPoints: ['src/features/contracts/ContractFinanceFields.jsx'], outfile: fieldsOutput, bundle: true, platform: 'node', format: 'esm', packages: 'external' })
-  await build({ entryPoints: ['src/features/finance/AssignedBalanceList.jsx'], outfile: listOutput, bundle: true, platform: 'node', format: 'esm', packages: 'external', jsx: 'automatic' })
+  await build({ entryPoints: ['src/features/contracts/ContractFinanceFields.jsx'], outfile: fieldsOutput, bundle: true, platform: 'node', format: 'esm', packages: 'external', define: {'import.meta.env':'{}'} })
+  await build({ entryPoints: ['src/features/finance/AssignedBalanceList.jsx'], outfile: listOutput, bundle: true, platform: 'node', format: 'esm', packages: 'external', define: {'import.meta.env':'{}'}, jsx: 'automatic' })
   try {
     const { default: Fields } = await import(pathToFileURL(fieldsOutput).href)
     const { default: List } = await import(pathToFileURL(listOutput).href)

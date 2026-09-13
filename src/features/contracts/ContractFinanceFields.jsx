@@ -1,3 +1,4 @@
+import AccountSelect from '../../components/AccountSelect'
 import { financeUi } from '../../lib/financeUi'
 import React from 'react'
 import { grossAmount, netAmount, paymentSummary } from '../../lib/contractFinance'
@@ -23,6 +24,7 @@ export default function ContractFinanceFields({ contract, setContract, readOnly,
       <label className="text-sm font-semibold">{f("Payment status")}<select className="input mt-1" disabled={readOnly || mode === 'edit' || !companyPays} value={selectedStatus} onChange={e => selectStatus(e.target.value)}><option value="Unpaid">{f("Unpaid")}</option><option value="Partial paid">{f("Partial paid")}</option><option value="Paid">{f("Paid")}</option></select></label>
       {companyPays && mode !== 'edit' && mode !== 'view' && <label className="text-sm font-semibold">{f("Amount received now (AFN)")}<input type="number" min="0" step="0.01" max={grossAmount(contract) > 0 ? net : undefined} className="input mt-1" value={selectedStatus === 'Paid' ? net : contract.initial_payment ?? ''} onChange={e => setContract(previous => ({ ...previous, initial_payment: e.target.value, payment_status_selection: net > 0 && Number(e.target.value) >= net ? 'Paid' : Number(e.target.value) > 0 ? 'Partial paid' : 'Unpaid' }))} /></label>}
     </div>
+    {companyPays && mode !== 'view' && mode !== 'edit' && received>0 && <AccountSelect language={language} value={contract.payment_account_id} onChange={id=>change('payment_account_id',id)} disabled={readOnly}/>}
     {!companyPays && <p className="mt-3 text-sm text-brand-slate">{f('Branch and technician payments must be entered using Record payment in Finance. Saving a contract does not record money received.')}</p>}
     {companyPays && mode !== 'view' && mode !== 'edit' && selectedStatus === 'Partial paid' && <p className="mt-3 text-sm text-brand-slate">{f("Enter the amount received; it must be greater than zero and less than the amount after discount.")}</p>}
     {contract.payment_responsibility === 'company' && <p className="mt-3 text-sm">{f("Company")}: {contract.contract_data?.company_name || f('Select a transportation company in the contract form below.')}</p>}

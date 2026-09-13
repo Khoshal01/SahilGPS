@@ -10,7 +10,7 @@ try {
  insert into contracts values(88,1,'AP001088',false,'assigned',null,2,700,'{"total_amount_number":"5400","history_action":"new"}',null);
  create function reject_stock() returns trigger language plpgsql as $$ begin raise exception 'stock check';end $$;
  create trigger zz_contract_installation_stock before update on contracts for each row execute function reject_stock();`);
- const sql=readFileSync('C:/Users/Administrator/.codex/visualizations/2026/09/08/01a07f86-ec88-7bd1-b191-879e273efad5/restore-AP001088.sql','utf8');
+ const sql=readFileSync('scripts/fixtures/restore-AP001088.sql','utf8');
  await db.exec(sql);await db.exec(sql);
  const row=(await db.query('select finance_active,(contract_data->>\'total_amount_number\')::numeric-discount_amount as balance from contracts where id=88')).rows[0];assert.equal(row.finance_active,true);assert.equal(Number(row.balance),4700);
  assert.equal((await db.query("select tgenabled from pg_trigger where tgname='zz_contract_installation_stock'")).rows[0].tgenabled,'O');

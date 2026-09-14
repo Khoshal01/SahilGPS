@@ -1,3 +1,4 @@
+export const contractPdfFilename = (contract, branchProvince = '') => [contract.contract_number || 'contract',contract.contract_data?.plate_number,branchProvince].filter(Boolean).map(value=>String(value).replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').trim()).join(' - ')+'.pdf';
 import { PDFDocument } from 'pdf-lib';
 
 // Let the browser shape Arabic text and position it with the same CSS as the form.
@@ -64,7 +65,7 @@ export async function downloadContractPdf(contract, options = {}) {
   }
   const url = URL.createObjectURL(new Blob([await pdf.save()], { type: 'application/pdf' }));
   const link = document.createElement('a');
-  link.href = url; link.download = options.filename || `${contract.contract_number || 'contract'}.pdf`;
+  link.href = url; link.download = options.filename || contractPdfFilename(contract, options.branchProvince);
   document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

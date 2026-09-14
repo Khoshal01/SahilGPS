@@ -1,3 +1,4 @@
+import { ministryProvince } from '../../lib/ministry'
 import { staffStatus } from '../../lib/staffStatus'
 import { allRows } from '../../lib/allRows';
 import { financeBalances } from '../finance/financeLedger';
@@ -35,7 +36,7 @@ export default function ContractManager({ language = 'en' }) {
       supabase.from('customers').select('id, full_name, phone_number, nid, province, customer_role').eq('customer_role', 'owner').order('full_name'),
       supabase.from('technicians').select('id, technician_code, full_name, status, branch_id, nid').order('full_name'),
       supabase.from('transportation_companies').select('id, name, company_owner, phone_number, address').order('name'),
-      supabase.from('branches').select('id, branch_name, branch_code').order('branch_name'),
+      supabase.from('branches').select('id, branch_name, branch_code, branch_location').order('branch_name'),
       supabase.from('employees').select('nid,employment_status'),
     ].map(allRows));
     const referenceError = [customers, technicians, companies, branches, employees].find(result => result.error)?.error;
@@ -77,7 +78,8 @@ export default function ContractManager({ language = 'en' }) {
     downloadLock.current = true; setDownloading(true);
     try {
       flushSync(() => open(record, 'view', false));
-      await downloadContractPdf(record, { filename: `${record.contract_number}.pdf` });
+      const branch = references.branches.find(item => item.id === record.branch_id);
+      await downloadContractPdf(record, { branchProvince: ministryProvince(branch?.branch_location || '') });
     } catch (error) { setNotice(ui("خطا در دانلود PDF: ") + error.message); }
     finally { downloadLock.current = false; setDownloading(false); }
   };

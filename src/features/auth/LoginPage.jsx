@@ -22,7 +22,7 @@ export default function LoginPage({ onLogin, error, loading, configured, languag
           <h1 className="text-5xl font-bold leading-tight tracking-tight text-white">Every route, <span className="text-brand-orange">under control.</span></h1>
           <p className="mt-6 max-w-md text-base leading-7 text-slate-300">Your focused workspace for managing customer relationships and building reliable GPS operations.</p>
         </div>
-        <p className="relative z-10 text-sm text-slate-400">© {new Date().getFullYear()} RouteCore. Built by Rayan Tech Solutions.</p>
+        <p className="relative z-10 text-sm text-slate-400">© {new Date().getFullYear()} Afghan Panah. Built by Rayan Tech Solutions.</p>
         <div className="absolute -bottom-40 -right-32 h-[480px] w-[480px] rounded-full border-[60px] border-orange-500/10" />
         <div className="absolute right-20 top-40 h-3 w-3 rounded-full bg-brand-orange" />
         <div className="absolute right-48 top-56 h-2 w-2 rounded-full bg-orange-400/60" />
@@ -41,7 +41,7 @@ export default function LoginPage({ onLogin, error, loading, configured, languag
             <button disabled={loading || !configured} className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-orange px-4 py-3.5 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50">{loading ? 'Signing in…' : 'Sign in'} <ArrowRight size={17} /></button>
           </form>
         </div>
-        <p className="mt-8 text-center text-xs text-brand-slate lg:hidden">© {new Date().getFullYear()} RouteCore. Built by Rayan Tech Solutions.</p>
+        <p className="mt-8 text-center text-xs text-brand-slate lg:hidden">© {new Date().getFullYear()} Afghan Panah. Built by Rayan Tech Solutions.</p>
       </section>
     </main>
   )

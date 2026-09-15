@@ -1,3 +1,4 @@
+import { serviceMonths } from '../lib/serviceMonths';
 import React from 'react';
 import { ContractRecord } from '../types';
 import { EMPTY_CONTRACT_TEMPLATE } from '../data/defaultContract';
@@ -155,7 +156,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                   قیمت فی واحد دستگاه (GPS) به افغانی
                 </td>
                 <td className="border-l-2 border-black p-1 w-[16%] font-bold">
-                  مبلغ فیس خدمات ردیابی 12 ماه
+                  مبلغ فیس خدمات ردیابی {serviceMonths(contract)} ماه
                 </td>
                 <td className="p-1 w-[16%] font-black">
                   مجموع مصارف به افغانی

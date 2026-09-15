@@ -12,6 +12,7 @@ test('only authorized document spacing and automatic-number form changes are pre
     let baseline = execFileSync('git', ['show', `HEAD:${file}`])
     if (file.endsWith('ContractDocument.tsx')) baseline = Buffer.from(baseline.toString().replace('className="p-1 text-[10px]"', 'className="px-2 py-2 text-[10px]"').replace('className="flex items-center justify-around gap-1 font-bold"', 'className="flex flex-col items-stretch gap-1 font-bold leading-relaxed"').replace('className="font-black border-r-2 border-black pr-1 font-mono text-xs"', 'className="font-black border-t border-black pt-1 font-mono text-xs"'))
     if (file.endsWith('ContractPage.jsx')) baseline = Buffer.from(baseline.toString().replace("${contract.contract_number || 'AP001076'}", '${contract.contract_number}').replace("onChange={(e) => updateContract('contract_number', e.target.value)}", 'readOnly'))
+    if (file.endsWith('ContractDocument.tsx')) baseline = Buffer.from("import { serviceMonths } from '../lib/serviceMonths';\n" + baseline.toString().replace('مبلغ فیس خدمات ردیابی 12 ماه','مبلغ فیس خدمات ردیابی {serviceMonths(contract)} ماه'))
     const current = await readFile(file)
     // Git normalizes text line endings on Windows.
     if (file.endsWith('.pdf')) assert.deepEqual(current, baseline)
@@ -24,6 +25,7 @@ test('internal discount and payment fields produce identical printable HTML', as
   await build({ entryPoints: ['src/components/ContractDocument.tsx'], outfile: output, bundle: true, platform: 'node', format: 'esm', packages: 'external', define: {'import.meta.env':'{}'}, define: { 'import.meta.env.BASE_URL': '"/"' } })
   const { ContractDocument } = await import(pathToFileURL(output).href)
   const contract = { contract_number: 'AP001', language: 'fa', contract_type: 'new', contract_data: { total_amount: 5400, total_amount_number: '5400', total_amount_words: 'Original amount', company_name: 'Company', owner_name: 'Owner' } }
+  const sixMonthHtml=renderToStaticMarkup(React.createElement(ContractDocument,{contract:{...contract,contract_data:{...contract.contract_data,service_months:6}}}));assert.match(sixMonthHtml,/مبلغ فیس خدمات ردیابی 6 ماه/);
   const original = renderToStaticMarkup(React.createElement(ContractDocument, { contract }))
   for (const initial_payment of [0, 1000, 5000]) {
     const updated = { ...contract, payment_responsibility: 'company', transportation_company_id: 'co', discount_amount: 400, initial_payment }

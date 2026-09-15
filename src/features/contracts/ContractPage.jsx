@@ -1,3 +1,4 @@
+import { serviceMonths, serviceFeeLabel } from '../../lib/serviceMonths';
 // D:/Rayan Tech solution/TryGPS/src/features/contracts/ContractPage.jsx
 import React, { useState } from 'react';
 import { Download, Printer, FileText, Cpu, User, Users, Building2, Car, Sparkles, RotateCcw } from 'lucide-react';
@@ -201,7 +202,11 @@ export function ContractPage({ contract, setContract, references = { owners: [],
               />
             </div>
             <div>
-              <label className="block font-semibold mb-1">{ui("فیس خدمات ۱۲ ماهه")}</label>
+              <label htmlFor="service-months" className="block font-semibold mb-1">{uiLanguage==='fa'?'تعداد ماه‌های خدمات':uiLanguage==='ps'?'د خدمت میاشتو شمېر':'Service fee months'}</label>
+              <input id="service-months" type="number" min="1" step="1" required value={d.service_months ?? serviceMonths(contract)} onChange={e=>updateData('service_months',e.target.value)} className="w-full border p-2 rounded-md" />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">{serviceFeeLabel(serviceMonths(contract),uiLanguage)}</label>
               <input
                 type="number"
                 value={d.service_fee}

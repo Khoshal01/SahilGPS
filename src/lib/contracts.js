@@ -8,6 +8,7 @@ export function matchesContract(contract, query) {
   return normalizeSearch(query).split(/\s+/).every(term => text.includes(term));
 }
 export function contractPayload(contract, mode, parent) {
+  if(contract.contract_data.service_months!==undefined&&(!Number.isInteger(Number(contract.contract_data.service_months))||Number(contract.contract_data.service_months)<1))throw new Error('Service fee months must be a positive whole number.');
   if (!contract.contract_data.owner_name?.trim()) throw new Error('نام مالک ضروری است.');
   if (!contract.branch_id && !contract.technician_id) throw new Error('یک نمایندگی یا تکنیشن اصلی برای قرارداد انتخاب کنید.');
   const contractAmount = Number(String(contract.contract_data.total_amount_number || '').replace(/[^0-9.]/g, ''));

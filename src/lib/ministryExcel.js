@@ -3,7 +3,7 @@ import notes from './ministryTemplate.json'
 import { ministryColumns, ministryTotals, solarDate, ministryVehicle, ministryProvince } from './ministry'
 import { ministryText, ministryTitle } from './ministryText'
 export async function createMinistryWorkbook(report,language,logoBuffer){
- const {default:ExcelJS}=await import('exceljs'),wb=new ExcelJS.Workbook(),t=ministryText(language),m=report.ministry,totals=ministryTotals(m.rows),extraCategory=totals.some(r=>r.category==='other')?1:0
+ const {default:ExcelJS}=await import('exceljs'),wb=new ExcelJS.Workbook(),t=ministryText(language),m=report.ministry,totals=ministryTotals(m.rows),extraCategory=totals.length-4
  const sheet=wb.addWorksheet('Ministry',{views:[{rightToLeft:language!=='en',showGridLines:false}],pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:5',margins:{left:.2,right:.2,top:.25,bottom:.25,header:.1,footer:.1}}})
  layout.widths.forEach((width,i)=>{sheet.getColumn(i+1).width=width})
  const dataCount=m.rows.length,delta=dataCount-20
@@ -18,7 +18,7 @@ export async function createMinistryWorkbook(report,language,logoBuffer){
  const footer=26+delta
  for(const [col,key] of [['A','vehicle'],['C','new'],['D','renewal'],['E','total'],['F','representativeGroup']])set(col+footer,t[key])
  set('F'+(footer+1),t.engineer);set('H'+(footer+1),t.phone);set('F'+(footer+2),m.representative);set('H'+(footer+2),m.phone);sheet.getCell('H'+(footer+2)).numFmt='@';set('F'+(footer+3),t.signature)
- totals.forEach((r,i)=>{const row=footer+i+1;if(i===4){sheet.mergeCells(`A${row}:B${row}`);for(let c=1;c<=11;c++)sheet.getCell(row,c).style=structuredClone(sheet.getCell(row-1,c).style);sheet.mergeCells(`F${row}:K${row}`)}set('A'+row,t[r.category]);set('C'+row,r.new);set('D'+row,r.renewal);set('E'+row,{formula:`SUM(C${row}:D${row})`,result:r.new+r.renewal})})
+ totals.forEach((r,i)=>{const row=footer+i+1;if(i>=4){sheet.getRow(row).height=layout.rows[30].height;sheet.mergeCells(`A${row}:B${row}`);for(let c=1;c<=11;c++)sheet.getCell(row,c).style=structuredClone(sheet.getCell(row-1,c).style);sheet.mergeCells(`F${row}:K${row}`)}set('A'+row,t[r.category]);set('C'+row,r.new);set('D'+row,r.renewal);set('E'+row,{formula:`SUM(C${row}:D${row})`,result:r.new+r.renewal})})
  const grand=targetRow(31);set('A'+grand,t.grandTotal);set('E'+grand,{formula:`SUM(E${footer+1}:E${footer+totals.length})`,result:m.rows.length})
  for(const [cell,value] of Object.entries(notes)){const col=cell.replace(/\d/g,''),r=targetRow(Number(cell.replace(/\D/g,'')));set(col+r,value)}
  for(let i=0;i<4;i++)set('A'+targetRow(33+i),i+1)

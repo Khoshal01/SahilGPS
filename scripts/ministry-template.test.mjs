@@ -22,3 +22,16 @@ test('print template includes new/renewal headers, summary and company logo',asy
  for(const language of ['en','fa','ps']){const html=renderToStaticMarkup(React.createElement(Document,{report,language}));assert.ok(html.includes('rowspan="2"'));assert.ok(html.includes('ministry-logo.png'));assert.ok(html.includes('1405/06/07'));assert.ok(!html.includes('undefined'));await writeFile(`tmp/ministry-${language}.html`,`<!doctype html><html><meta charset="utf-8"><style>${ministryCss}</style>${html}</html>`)}
 })
 
+
+test('Excel optional taxi/private/other totals retain footer and grand total',async()=>{
+ const {createMinistryWorkbook}=await import(pathToFileURL(path.resolve('tmp/ministry-test.mjs')).href)
+ for(const types of [['تکسی'],['شخصی'],['تکسی','شخصی','Unknown']]){
+  const contracts=types.map((type,i)=>({starts_on:'2026-09-01',contract_number:'AP'+i,contract_data:{plate_issue:type+' کابل',vehicle_type:type}}))
+  const report=buildMinistryReport({start:'2026-09-01',end:'2026-09-30'},{contracts})
+  const wb=await createMinistryWorkbook(report,'fa'),sheet=wb.worksheets[0],footer=types.length+6,grand=footer+5+types.length
+  assert.equal(sheet.getCell('E'+grand).result,types.length)
+  types.forEach((type,i)=>{assert.equal(sheet.getCell('E'+(footer+5+i)).result,1);assert.ok(sheet.getCell('A'+(footer+5+i)).isMerged)})
+  assert.equal(sheet.pageSetup.printArea,`A1:K${grand+6}`)
+  await wb.xlsx.writeBuffer()
+ }
+})

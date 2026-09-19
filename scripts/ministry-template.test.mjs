@@ -35,3 +35,18 @@ test('Excel optional taxi/private/other totals retain footer and grand total',as
   await wb.xlsx.writeBuffer()
  }
 })
+
+test('client private plate and separate bus totals survive printable and Excel exports',async()=>{
+ const {createMinistryWorkbook}=await import(pathToFileURL(path.resolve('tmp/ministry-test.mjs')).href);
+ const {default:Document}=await import(pathToFileURL(path.resolve('tmp/ministry-render.mjs')).href);
+ const types=['شخصی-کابل','بس-کابل','580-404-کابل','تکسی-کابل'];
+ const report=buildMinistryReport({start:'2026-09-01',end:'2026-09-30'},{contracts:types.map((plate_issue,i)=>({starts_on:'2026-09-01',contract_number:'AP'+i,contract_data:{plate_issue}}))});
+ const html=renderToStaticMarkup(React.createElement(Document,{report,language:'fa'}));
+ assert.ok(html.includes('<bdi>شخصی</bdi>'));
+ for(const label of ['شخصی','بس','تکسی','580-404'])assert.ok(html.includes('>'+label+'</td>'));
+ const wb=await createMinistryWorkbook(report,'fa');const reread=new ExcelJS.Workbook();await reread.xlsx.load(await wb.xlsx.writeBuffer());
+ const sheet=reread.worksheets[0];assert.equal(sheet.getCell('B6').value,'شخصی');assert.equal(sheet.getCell('D6').value,'کابل');
+ const footer=types.length+6;
+ for(const [offset,label] of [[1,'580-404'],[5,'بس'],[6,'تکسی'],[7,'شخصی']]){assert.equal(sheet.getCell('A'+(footer+offset)).value,label);assert.equal(sheet.getCell('E'+(footer+offset)).result,1)}
+ assert.equal(sheet.getCell('E'+(footer+8)).result,4);
+})

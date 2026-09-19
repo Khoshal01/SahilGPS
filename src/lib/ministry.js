@@ -10,12 +10,13 @@ export function solarDate(date){const p=solarParts(date);return `${p.year}/${Str
 const shift=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*86400000).toISOString().slice(0,10)
 export function ministryRange(anchor,period){let start=anchor,end=anchor;if(period==='weekly'){const weekday=new Date(anchor+'T12:00:00Z').getUTCDay();start=shift(anchor,-((weekday+1)%7));end=shift(start,5)}else if(['monthly','yearly'].includes(period)){const p=solarParts(anchor),same=d=>{const q=solarParts(d);return q.year===p.year&&(period==='yearly'||q.month===p.month)};while(same(shift(start,-1)))start=shift(start,-1);while(same(shift(end,1)))end=shift(end,1)}return {start,end}}
 export const ministryColumns=['number','vehicle','plate','plateIssue','sim','company','province','new','renewal','engineer','phone']
-export function vehicleCategory(value){const v=String(value || '').trim().toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک');if(/تکسی|تاکسی|taxi/.test(v))return 'taxi';if(/شخصی|private/.test(v))return 'private';if(/لاری|لارۍ|truck|lorry|باربری|اکتروز|اکتروس|actros|ترانگو|trago/.test(v)||v==='ل')return 'truck';if(/هایس|هايس|hiace/.test(v))return 'hiace';if(/کاستر|کوسټر|coaster/.test(v))return 'coaster';if(/580|404|بس|bus/.test(v)||v==='ب')return 'bus';return 'other'}
-export function ministryTotals(rows){return ['bus','truck','coaster','hiace','taxi','private','other'].map(category=>({category,new:rows.filter(r=>r.category===category&&!r.renewal).length,renewal:rows.filter(r=>r.category===category&&r.renewal).length})).filter(r=>!['taxi','private','other'].includes(r.category)||r.new+r.renewal>0)}
+const normalizeVehicleText=value=>String(value||'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u064b-\u065f\u0670\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[\u200c\u200d]/g,' ').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).trim().toLowerCase()
+export function vehicleCategory(value){const v=normalizeVehicleText(value);if(/تکسی|تاکسی|taxi/.test(v))return 'taxi';if(/شخصی|private/.test(v))return 'private';if(/لاری|لارۍ|truck|lorry|باربری|اکتروز|اکتروس|actros|ترانگو|trago/.test(v)||v==='ل')return 'truck';if(/هایس|هايس|hiace/.test(v))return 'hiace';if(/کاستر|کوسټر|coaster/.test(v))return 'coaster';if(/(?:^|[^0-9])(?:580|404)(?:$|[^0-9])/.test(v))return 'bus';if(/بس|bus/.test(v)||v==='ب')return 'regularBus';return 'other'}
+export function ministryTotals(rows){return ['bus','truck','coaster','hiace','regularBus','taxi','private','other'].map(category=>({category,new:rows.filter(r=>r.category===category&&!r.renewal).length,renewal:rows.filter(r=>r.category===category&&r.renewal).length})).filter(r=>!['regularBus','taxi','private','other'].includes(r.category)||r.new+r.renewal>0)}
 // Report classification comes only from the combined plate location/type field.
 export function ministryContractVehicle(data){
- const plate=String(data.plate_issue||'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
- const tokens=plate.split(/[\s،,.:/\-–—()]+/).filter(Boolean)
+ const plate=normalizeVehicleText(data.plate_issue)
+ const tokens=plate.match(/[\p{L}\p{N}]+/gu)||[]
  // Preserve specific subcategories even when a general plate letter is also entered.
  const specific=tokens.find(v=>/^(تکسی|تاکسی|شخصی|هایس|کاستر|کوسټر|404|580)$/u.test(v))
  const declared=specific||tokens.find(v=>/^(بس|لاری|ب|ل)$/u.test(v))||''
@@ -33,7 +34,7 @@ export function buildMinistryReport(filters,data){
 export function ministryVehicle(value,category){
  const text=String(value||'').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/ي/g,'ی').trim()
  const resolved=category&&category!=='other'?category:vehicleCategory(text)
- return {taxi:'تکسی',private:'شخصی',hiace:'ل',coaster:'ب',bus:'ب',truck:'ل'}[resolved]||text
+ return {taxi:'تکسی',private:'شخصی',hiace:'ل',coaster:'ب',bus:'ب',regularBus:'ب',truck:'ل'}[resolved]||text
 }
 export function ministryProvince(value){
  const text=String(value||'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200d]/g,' ').trim();

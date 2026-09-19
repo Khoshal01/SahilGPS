@@ -12,16 +12,19 @@ export function ministryRange(anchor,period){let start=anchor,end=anchor;if(peri
 export const ministryColumns=['number','vehicle','plate','plateIssue','sim','company','province','new','renewal','engineer','phone']
 const normalizeVehicleText=value=>String(value||'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u0640\u064b-\u065f\u0670\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[\u200c\u200d]/g,' ').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).trim().toLowerCase()
 export function vehicleCategory(value){const v=normalizeVehicleText(value);if(/تکسی|تاکسی|taxi/.test(v))return 'taxi';if(/شخصی|private/.test(v))return 'private';if(/لاری|لارۍ|truck|lorry|باربری|اکتروز|اکتروس|actros|ترانگو|trago/.test(v)||v==='ل')return 'truck';if(/هایس|هايس|hiace/.test(v))return 'hiace';if(/کاستر|کوسټر|coaster/.test(v))return 'coaster';if(/(?:^|[^0-9])(?:580|404)(?:$|[^0-9])/.test(v))return 'bus';if(/بس|bus/.test(v)||v==='ب')return 'regularBus';return 'other'}
-export function ministryTotals(rows){return ['bus','truck','coaster','hiace','regularBus','taxi','private','other'].map(category=>({category,new:rows.filter(r=>r.category===category&&!r.renewal).length,renewal:rows.filter(r=>r.category===category&&r.renewal).length})).filter(r=>!['regularBus','taxi','private','other'].includes(r.category)||r.new+r.renewal>0)}
-// Report classification comes only from the combined plate location/type field.
+// Older saved rows without a specific bus model remain unclassified, never guessed as 580-404.
+export function ministryTotals(rows){const categoryOf=r=>r.category==='regularBus'?'other':r.category;return ['bus','truck','coaster','hiace','taxi','private','other'].map(category=>({category,new:rows.filter(r=>categoryOf(r)===category&&!r.renewal).length,renewal:rows.filter(r=>categoryOf(r)===category&&r.renewal).length})).filter(r=>!['taxi','private','other'].includes(r.category)||r.new+r.renewal>0)}
+// Plate use retains taxi/private; the vehicle-type field determines specific models.
 export function ministryContractVehicle(data){
  const plate=normalizeVehicleText(data.plate_issue)
  const tokens=plate.match(/[\p{L}\p{N}]+/gu)||[]
  // Preserve specific subcategories even when a general plate letter is also entered.
  const specific=tokens.find(v=>/^(تکسی|تاکسی|شخصی|هایس|کاستر|کوسټر|404|580)$/u.test(v))
  const declared=specific||tokens.find(v=>/^(بس|لاری|ب|ل)$/u.test(v))||''
- const category=vehicleCategory(declared)
- return {vehicle:ministryVehicle(declared,category),category}
+ const plateCategory=vehicleCategory(declared),modelCategory=vehicleCategory(data.vehicle_type)
+ const resolved=['taxi','private'].includes(plateCategory)?plateCategory:modelCategory!=='other'?modelCategory:plateCategory
+ const category=resolved==='regularBus'?'other':resolved
+ return {vehicle:ministryVehicle(declared||data.vehicle_type,resolved),category}
 }
 export function buildMinistryReport(filters,data){
  const f={...filters,allTime:false,ministryPeriod:filters.ministryPeriod || 'custom'}

@@ -4,6 +4,15 @@ import { PDFDocument } from 'pdf-lib';
 // Let the browser shape Arabic text and position it with the same CSS as the form.
 // Copy computed styles so the SVG snapshot has no external stylesheet dependencies.
 async function renderPage(element, scale) {
+  // Decode every logo before measuring it; a missing asset must not produce a partial PDF.
+  const logoImages = await Promise.all([...element.querySelectorAll('img')].map(async source => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.src = source.currentSrc || source.src;
+    try { await image.decode(); } catch { throw new Error(`Could not load contract logo: ${source.alt || 'image'}. Please reload and try again.`); }
+    const bounds = source.getBoundingClientRect(), page = element.getBoundingClientRect();
+    return {image,source,x:bounds.left-page.left,y:bounds.top-page.top,width:bounds.width,height:bounds.height};
+  }));
   const clone = element.cloneNode(true);
   const originals = [element, ...element.querySelectorAll('*')];
   const copies = [clone, ...clone.querySelectorAll('*')];
@@ -11,18 +20,8 @@ async function renderPage(element, scale) {
     const style = getComputedStyle(source);
     for (const property of style) copies[index].style.setProperty(property, style.getPropertyValue(property));
   });
-  await Promise.all([...clone.querySelectorAll('img')].map(async (image) => {
-    const source = image.getAttribute('src');
-    if (!source || source.startsWith('data:')) return;
-    try {
-      const response = await fetch(new URL(source, window.location.href).href);
-      if (!response.ok) throw new Error('Logo asset could not be loaded.');
-      const blob = await response.blob();
-      const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
-      image.setAttribute('src', dataUrl);
-      await image.decode();
-    } catch { /* Keep the normal source for the live preview if an asset cannot be inlined. */ }
-  }));
+  // Draw logos directly onto the final canvas. This avoids browser foreignObject image loss.
+  for (const image of clone.querySelectorAll('img')) { image.removeAttribute('srcset'); image.removeAttribute('src'); image.style.visibility = 'hidden'; }
   const width = Math.ceil(element.getBoundingClientRect().width);
   const height = Math.ceil(element.getBoundingClientRect().height);
   clone.style.margin = '0';
@@ -39,6 +38,11 @@ async function renderPage(element, scale) {
   const context = canvas.getContext('2d');
   context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(img, 0, 0, canvas.width, canvas.height);
+  for (const logo of logoImages) {
+    const ratio = Math.min(logo.width/logo.image.naturalWidth, logo.height/logo.image.naturalHeight);
+    const w = logo.image.naturalWidth*ratio, h = logo.image.naturalHeight*ratio;
+    context.drawImage(logo.image,(logo.x+(logo.width-w)/2)*scale,(logo.y+(logo.height-h)/2)*scale,w*scale,h*scale);
+  }
   return { data: canvas.toDataURL('image/png'), width, height };
 }
 

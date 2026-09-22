@@ -21,5 +21,13 @@ await db.query('insert into expenses(owner_id,amount,account_id) values($1,50,$2
 assert.equal(Number((await db.query('select balance from money_account_balances')).rows[0].balance),3110);
 await assert.rejects(db.query('insert into expenses(owner_id,amount,account_id) values($1,9999,$2)',[owner,rows[0].id]),/INSUFFICIENT_ACCOUNT_BALANCE/);
 await assert.rejects(db.query('insert into expenses(owner_id,amount) values($1,10)',[owner]),/ACCOUNT_REQUIRED/);
-await db.query('delete from expenses where amount=50');assert.equal(Number((await db.query('select balance from money_account_balances')).rows[0].balance),3160);
+// Edits only adjust the difference; moving cash accounts restores the old account.
+await db.query('update expenses set amount=80 where amount=50');assert.equal(Number((await db.query('select balance from money_account_balances')).rows[0].balance),3080);
+await db.query('update expenses set amount=25.5 where amount=80');assert.equal(Number((await db.query('select balance from money_account_balances')).rows[0].balance),3134.5);
+await assert.rejects(db.query('update expenses set amount=99999 where amount=25.5'),/INSUFFICIENT_ACCOUNT_BALANCE/);
+const second=(await db.query(`insert into money_accounts(owner_id,account_type,account_name,currency,opening_balance,status) values($1,'cash','Second','AFN',100,'active') returning id`,[owner])).rows[0].id;
+await db.query('update expenses set account_id=$1 where amount=25.5',[second]);
+assert.equal(Number((await db.query('select balance from money_account_balances where id=$1',[rows[0].id])).rows[0].balance),3160);
+assert.equal(Number((await db.query('select balance from money_account_balances where id=$1',[second])).rows[0].balance),74.5);
+await db.query('delete from expenses where amount=25.5');assert.equal(Number((await db.query('select balance from money_account_balances where id=$1',[rows[0].id])).rows[0].balance),3160);
 }finally{await db.close()}});

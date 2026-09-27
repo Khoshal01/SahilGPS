@@ -1,3 +1,4 @@
+import { withInventoryDevice } from '../../lib/contractDevice';
 import { serviceMonths, serviceFeeLabel } from '../../lib/serviceMonths';
 // D:/Rayan Tech solution/TryGPS/src/features/contracts/ContractPage.jsx
 import React, { useState } from 'react';
@@ -60,6 +61,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
   const [error, setError] = useState('');
   const setLanguage = (value) => setContract(prev => ({ ...prev, language: value }));
   const [isDownloading, setIsDownloading] = useState(false);
+  const printableContract = withInventoryDevice(contract, references.devices || []);
   const d = contract.contract_data;
   const selectOwner = (id) => { const owner = references.owners.find(item => item.id === id); if (!owner) return; setContract(prev => ({ ...prev, contract_data: { ...prev.contract_data, customer_id: owner.id, owner_name: owner.full_name, owner_phone: owner.phone_number, nid: owner.nid, owner_address: owner.province } })); };
   const selectTechnician = (id) => { const technician = references.technicians.find(item => item.id === id); if (!technician || technician.status !== 'active') return; setContract(prev => ({ ...prev, technician_id: technician.id, branch_id: technician.branch_id || null, contract_data: { ...prev.contract_data, technician_name: technician.full_name } })); };
@@ -85,6 +87,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
 
   const handleDownload = async () => {
     try {
+      if (!printableContract.contract_data.device_type) throw new Error('Device model could not be verified. Refresh and check this IMEI in inventory.');
       setError('');
       setIsDownloading(true);
       await downloadContractPdf(contract, {
@@ -101,7 +104,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
 
   const handlePrint = async () => {
     setIsPrinting(true); setError('');
-    try { await printContract(); }
+    try { if (!printableContract.contract_data.device_type) throw new Error('Device model could not be verified. Refresh and check this IMEI in inventory.'); await printContract(); }
     catch (err) { setError(ui('خطا در چاپ: ') + err.message); }
     finally { setIsPrinting(false); }
   };
@@ -244,10 +247,11 @@ export function ContractPage({ contract, setContract, references = { owners: [],
               <input
                 type="text"
                 value={d.imei}
-                onChange={(e) => updateData('imei', e.target.value)}
+                onChange={(e) => setContract(prev=>withInventoryDevice({...prev,contract_data:{...prev.contract_data,imei:e.target.value}},references.devices||[]))}
                 className="w-full border p-2 rounded-md font-mono"
               />
             </div>
+            <div><label className="block font-semibold mb-1">{{en:'Device model (from inventory)',fa:'مدل دستگاه (از موجودی)',ps:'د وسیلې ماډل (له موجودۍ)'}[uiLanguage]||'Device model (from inventory)'}</label><input readOnly value={printableContract.contract_data.device_type} className="w-full border p-2 rounded-md bg-slate-50 font-mono" /></div>
             <div>
               <label className="block font-semibold mb-1">{ui("شماره سیم‌کارت")}</label>
               <input
@@ -509,7 +513,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
       <div className="contract-print-host pointer-events-none fixed -left-[9999px] top-0 w-[1092px]">
         <ContractDocument
           id="contract-printable-document"
-          contract={contract}
+          contract={printableContract}
           language={language}
         />
       </div>

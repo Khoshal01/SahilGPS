@@ -13,6 +13,7 @@ test('only authorized document spacing and automatic-number form changes are pre
     if (file.endsWith('ContractDocument.tsx')) baseline = Buffer.from(baseline.toString().replace('className="p-1 text-[10px]"', 'className="px-2 py-2 text-[10px]"').replace('className="flex items-center justify-around gap-1 font-bold"', 'className="flex flex-col items-stretch gap-1 font-bold leading-relaxed"').replace('className="font-black border-r-2 border-black pr-1 font-mono text-xs"', 'className="font-black border-t border-black pt-1 font-mono text-xs"'))
     if (file.endsWith('ContractPage.jsx')) baseline = Buffer.from(baseline.toString().replace("${contract.contract_number || 'AP001076'}", '${contract.contract_number}').replace("onChange={(e) => updateContract('contract_number', e.target.value)}", 'readOnly'))
     if (file.endsWith('ContractDocument.tsx') && !baseline.toString().includes('import { serviceMonths }')) baseline = Buffer.from("import { serviceMonths } from '../lib/serviceMonths';\n" + baseline.toString().replace('مبلغ فیس خدمات ردیابی 12 ماه','مبلغ فیس خدمات ردیابی {serviceMonths(contract)} ماه'))
+    if (file.endsWith('ContractDocument.tsx')) baseline = Buffer.from(baseline.toString().replace("{'FMC920'}","{d.device_type || ''}"))
     const current = await readFile(file)
     // Git normalizes text line endings on Windows.
     if (file.endsWith('.pdf')) assert.deepEqual(current, baseline)

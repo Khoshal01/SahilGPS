@@ -1,3 +1,4 @@
+import { withInventoryDevice } from '../../lib/contractDevice';
 import { ministryProvince } from '../../lib/ministry'
 import { staffStatus } from '../../lib/staffStatus'
 import { allRows } from '../../lib/allRows';
@@ -32,16 +33,18 @@ export default function ContractManager({ language = 'en' }) {
   };
   const refreshReferences = async () => {
     if (!supabase) return;
-    const [customers, technicians, companies, branches, employees] = await Promise.all([
+    const [customers, technicians, companies, branches, employees, devices] = await Promise.all([
       supabase.from('customers').select('id, full_name, phone_number, nid, province, customer_role').eq('customer_role', 'owner').order('full_name'),
       supabase.from('technicians').select('id, technician_code, full_name, status, branch_id, nid').order('full_name'),
       supabase.from('transportation_companies').select('id, name, company_owner, phone_number, address').order('name'),
       supabase.from('branches').select('id, branch_name, branch_code, branch_location').order('branch_name'),
       supabase.from('employees').select('nid,employment_status'),
+      supabase.from('inventory_stock').select('id,owner_id,kind,device_imei,device_model').eq('kind','device'),
     ].map(allRows));
-    const referenceError = [customers, technicians, companies, branches, employees].find(result => result.error)?.error;
+    const referenceError = [customers, technicians, companies, branches, employees, devices].find(result => result.error)?.error;
     if (referenceError) { setNotice(ui(referenceError.message)); setReferences(previous => ({ ...previous, technicians: [] })); return; }
-    setReferences({ owners: customers.data || [], technicians: (technicians.data || []).map(technician => ({ ...technician, status: staffStatus(technician, employees.data || []) })), companies: companies.data || [], branches: branches.data || [] });
+    const loaded = { owners: customers.data || [], technicians: (technicians.data || []).map(technician => ({ ...technician, status: staffStatus(technician, employees.data || []) })), companies: companies.data || [], branches: branches.data || [], devices:devices.data || [] };
+    setReferences(loaded);return loaded;
   };
   useEffect(() => { refresh(); refreshReferences(); window.addEventListener('focus', refreshReferences); return () => window.removeEventListener('focus', refreshReferences); }, []);
   const open = (record, action, scroll = true) => {
@@ -67,7 +70,11 @@ export default function ContractManager({ language = 'en' }) {
         if (technician.error || employees.error) throw technician.error || employees.error;
         if (staffStatus(technician.data,employees.data) !== 'active') throw new Error('Only active staff can be assigned to a contract.');
       }
-      const saved = await saveContract(contract, mode, parent);
+      const loaded=await refreshReferences();
+      if(!loaded)throw new Error('Could not load inventory. Refresh and try again.');
+      const resolved=withInventoryDevice(contract,loaded.devices);
+      if(!resolved.contract_data.device_type)throw new Error('Device model could not be verified. Check this IMEI in inventory.');
+      const saved = await saveContract(resolved, mode, parent);
       await refresh(); open(saved, 'view');
       setNotice(ui("Contract saved successfully."));
     } catch (error) { setNotice(ui(error.message)); }
@@ -77,7 +84,11 @@ export default function ContractManager({ language = 'en' }) {
     if (downloadLock.current) return;
     downloadLock.current = true; setDownloading(true);
     try {
-      flushSync(() => open(record, 'view', false));
+      const loaded=await refreshReferences();
+      if(!loaded)throw new Error('Could not load inventory. Refresh and try again.');
+      const resolved=withInventoryDevice(record,loaded.devices);
+      if(!resolved.contract_data.device_type)throw new Error('Device model could not be verified. Check this IMEI in inventory.');
+      flushSync(() => {setReferences(loaded);open(resolved, 'view', false)});
       const branch = references.branches.find(item => item.id === record.branch_id);
       await downloadContractPdf(record, { branchProvince: ministryProvince(branch?.branch_location || '') });
     } catch (error) { setNotice(ui("خطا در دانلود PDF: ") + error.message); }

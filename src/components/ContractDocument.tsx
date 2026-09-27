@@ -234,7 +234,7 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                   {'یو کال'}
                 </td>
                 <td className="border-l-2 border-black p-1 font-black font-mono">
-                  {'FMC920'}
+                  {d.device_type || ''}
                 </td>
                 <td className="border-l-2 border-black p-1 font-bold">
                   {'24 ساعته'}

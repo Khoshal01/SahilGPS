@@ -19,6 +19,6 @@ test('contract selector disables inactive, hides suspended, and leaves the print
  assert.doesNotMatch(html,/<option[^>]*value="suspended"/)
  const source=await readFile('src/features/contracts/ContractPage.jsx','utf8'),baseline=execFileSync('git',['show','HEAD:src/features/contracts/ContractPage.jsx']).toString()
  const printable=s=>s.slice(s.indexOf('{/* Printable document used by PDF export */}')).replace(/\r\n/g,'\n')
- assert.equal(printable(source),printable(baseline))
+ assert.equal(printable(source),printable(baseline).replace('contract={contract}','contract={printableContract}'))
  } finally {await unlink(file)}
 })

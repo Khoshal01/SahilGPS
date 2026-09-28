@@ -8,7 +8,16 @@ export const validReportDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d || '')&&Number.isFi
 const sum=(rows,key)=>Math.round(rows.reduce((n,r)=>n+Number(r[key] || 0),0)*100)/100
 const dateOf=c=>String(c.starts_on || c.contract_data?.starts_on || '').slice(0,10)
 const isInstall=c=>c.finance_active!==false && c.contract_operation!=='update' && !['renewal','extension'].includes(c.contract_data?.contract_type) && c.contract_data?.history_action!=='renewal'
-const months=c=>Number(c.contract_term_months) || (c.starts_on&&c.expires_on?(new Date(c.expires_on).getUTCFullYear()-new Date(c.starts_on).getUTCFullYear())*12+new Date(c.expires_on).getUTCMonth()-new Date(c.starts_on).getUTCMonth():0)
+const months=c=>{
+ const selected=Number(String(c.contract_data?.service_months??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+ if(Number.isInteger(selected)&&selected>0)return selected
+ const stored=Number(c.contract_term_months)
+ if(Number.isInteger(stored)&&stored>0)return stored
+ if(!c.starts_on||!c.expires_on)return 0
+ const start=new Date(c.starts_on),end=new Date(c.expires_on)
+ if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start)return 0
+ return (end.getUTCFullYear()-start.getUTCFullYear())*12+end.getUTCMonth()-start.getUTCMonth()
+}
 export function buildReport(kind,filters,data) {
  if(kind==='ministry')return buildMinistryReport(filters,data)
  if(!reportKinds.includes(kind))throw new Error('invalid')
@@ -26,15 +35,21 @@ export function buildReport(kind,filters,data) {
  if(f.term)installed=installed.filter(c=>months(c)===Number(f.term))
  if(kind==='company'){if(!companies.some(c=>c.id===f.companyId))throw new Error('invalid');installed=installed.filter(c=>companyId(c)===f.companyId)}
  if(kind==='branch'&&!branches.some(b=>b.id===f.branchId))throw new Error('invalid')
- const installRows=installed.map(c=>({date:dateOf(c),contract:c.contract_number,plate:c.contract_data?.plate_number || '—',branchName:branchName(c.branch_id),technician:techName(c.technician_id),term:months(c),imei:c.contract_data?.imei || '',sim:c.contract_data?.sim_number || '',companyName:companies.find(x=>x.id===companyId(c))?.name || c.contract_data?.company_name || ''})).sort((a,b)=>a.date.localeCompare(b.date))
+ const contractRows=items=>items.map(c=>({date:dateOf(c),contract:c.contract_number,plate:c.contract_data?.plate_number || '—',branchName:branchName(c.branch_id),technician:techName(c.technician_id),term:months(c),imei:c.contract_data?.imei || '',sim:c.contract_data?.sim_number || '',companyName:companies.find(x=>x.id===companyId(c))?.name || c.contract_data?.company_name || ''})).sort((a,b)=>a.date.localeCompare(b.date))
+ const installRows=contractRows(installed)
  const report={kind,filters:f,generatedAt:new Date().toISOString(),summary:[],notes:[],sections:[]}
  const section=(title,columns,rows)=>report.sections.push({title,columns,rows})
  if(['today','installations','ministry','company','branch'].includes(kind)){
- report.summary.push(['count',installed.length],['year',installed.filter(c=>months(c)===12).length],['halfYear',installed.filter(c=>months(c)===6).length]);report.notes.push('installationNote')
+ report.summary.push(['count',installed.length],['year',installed.filter(c=>months(c)===12).length],['halfYear',installed.filter(c=>months(c)===6).length]);report.notes.push(kind==='branch'?'branchContractsNote':'installationNote')
  if(kind==='company')report.summary.push(['companyName',companies.find(c=>c.id===f.companyId).name])
  if(f.branchId)report.summary.push(['branchName',branchName(f.branchId==='main'?null:f.branchId)])
  const groups=new Map();for(const row of installRows){const group=groups.get(row.branchName)||{branchName:row.branchName,count:0,year:0,halfYear:0};group.count++;if(row.term===12)group.year++;if(row.term===6)group.halfYear++;groups.set(row.branchName,group)}
  section('byBranch',['branchName','count','year','halfYear'],[...groups.values()]);section('details',['date','contract','plate','branchName','technician','term','imei','sim','companyName'],installRows)
+ if(kind==='branch'){
+ const renewed=active.filter(c=>!isInstall(c)&&within(dateOf(c))&&c.branch_id===f.branchId&&(!f.term||months(c)===Number(f.term)))
+ report.summary.push(['renewals',renewed.length],['renewalYear',renewed.filter(c=>months(c)===12).length],['renewalHalfYear',renewed.filter(c=>months(c)===6).length])
+ section('renewalDetails',['date','contract','plate','branchName','technician','term','imei','sim','companyName'],contractRows(renewed))
+ }
  if(kind==='ministry')report.notes.push('ministryNote')
  }
  if(kind==='salary'){

@@ -12,3 +12,30 @@ test('branch closing balance includes earlier debts and excludes company debt',(
 test('inventory includes stock, branch, technician and sale movements in range',()=>{const r=buildReport('inventory',filters,{branches:base.branches,stock:[{kind:'device',quantity:10,received_on:'2026-09-05'}],bd:[{branch_id:'b',quantity:2,assigned_on:'2026-09-06'}],ts:[{technician_id:'t',quantity:3,assigned_on:'2026-09-10'}],technicians:[{id:'t',full_name:'Tech'}],sales:[{sale_date:'2026-09-11',quantity:1}]});assert.equal(metric(r,'devicesAdded'),10);assert.equal(metric(r,'devicesAssigned'),2);assert.equal(metric(r,'simsAssigned'),3);assert.equal(r.sections[0].rows.length,3)})
 test('company matching and expense totals',()=>{const r=buildReport('company',{...filters,companyId:'c'},{...base,companies:[{id:'c',name:'Company'}],contracts:[contract('1','2026-09-06',{contract_data:{transportation_company_id:'c',plate_number:'P1'}})]});assert.equal(metric(r,'count'),1);assert.equal(r.sections[1].rows[0].plate,'P1');assert.equal(metric(buildReport('expenses',filters,{expenses:[{expense_date:'2026-09-05',amount:123.45},{expense_date:'2026-10-01',amount:100}]}),'total'),123.45)})
 test('invalid ranges and missing required selections fail',()=>{assert.throws(()=>buildReport('ministry',{start:'2026-09-10',end:'2026-09-05'},base));assert.throws(()=>buildReport('branch',filters,base));assert.throws(()=>buildReport('salary',filters,{}))})
+
+test('branch reports include unpaid renewals separately with date, branch and term filters',()=>{
+ const data={...base,contracts:[...base.contracts,
+ contract('six','2026-09-10',{contract_term_months:6,contract_data:{contract_type:'renewal',plate_number:'R',imei:'001',sim_number:'009',company_name:'Company'}}),
+ contract('legacy','2026-09-05',{contract_data:{history_action:'renewal'}}),
+ contract('outsideRenewal','2026-09-11',{contract_operation:'update'}),
+ contract('otherBranch','2026-09-06',{branch_id:'other',contract_operation:'update'}),
+ contract('oldRenewal','2026-09-06',{finance_active:false,contract_operation:'update'})]};
+ for(const mode of ['installations','finance']){
+ const report=buildReport('branch',{...filters,branchId:'b',mode},data);
+ assert.equal(metric(report,'count'),2);assert.equal(metric(report,'renewals'),3);assert.equal(metric(report,'renewalYear'),2);assert.equal(metric(report,'renewalHalfYear'),1);
+ const rows=report.sections.find(s=>s.title==='renewalDetails').rows;assert.deepEqual(rows.map(r=>r.contract),['legacy','renew','six']);assert.equal(rows[2].imei,'001');assert.equal(rows[2].sim,'009');assert.equal(rows[2].companyName,'Company');
+ assert.ok(report.notes.includes('branchContractsNote'));assert.ok(!report.notes.includes('installationNote'));
+ }
+ const six=buildReport('branch',{...filters,branchId:'b',term:'6'},data);assert.equal(metric(six,'renewals'),1);
+ const all=buildReport('branch',{allTime:true,branchId:'b'},data);assert.equal(metric(all,'renewals'),4);
+ const none=buildReport('branch',{...filters,branchId:'b'},{...base,contracts:[]});assert.equal(metric(none,'renewals'),0);
+})
+
+test('renewal counts, detail duration and filters use the months entered in the contract',()=>{
+ const contracts=[contract('six','2026-09-06',{contract_operation:'update',contract_term_months:12,contract_data:{service_months:'6'}}),contract('year','2026-09-07',{contract_operation:'update',contract_term_months:null,contract_data:{service_months:'۱۲'}})];
+ const data={...base,contracts};const r=buildReport('branch',{...filters,branchId:'b'},data);
+ assert.equal(metric(r,'renewals'),2);assert.equal(metric(r,'renewalHalfYear'),1);assert.equal(metric(r,'renewalYear'),1);
+ assert.deepEqual(r.sections.find(s=>s.title==='renewalDetails').rows.map(r=>r.term),[6,12]);
+ assert.equal(metric(buildReport('branch',{...filters,branchId:'b',term:'6'},data),'renewals'),1);
+ assert.equal(metric(buildReport('branch',{...filters,branchId:'b',term:'12'},data),'renewals'),1);
+})

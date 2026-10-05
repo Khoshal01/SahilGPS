@@ -16,12 +16,19 @@ await db.exec(`set role authenticated;set test.actor='${other}'`);await assert.r
 await db.exec(`set test.actor='${owner}'`);await assert.rejects(call(device,'device',2),/RETURN_INVALID/);
 const req=crypto.randomUUID();await call(device,'device',1,req);await call(device,'device',1,req);
 await assert.rejects(call(device,'device',2,req),/RETURN_INVALID/);
+await assert.rejects(call(device,'device',1),/RETURN_INVALID/);
 assert.equal((await db.query('select * from technician_stock_returns')).rows.length,1);
 await assert.rejects(db.exec('delete from technician_stock_returns'),/permission denied/);
 await call(sim,'sim',1);await db.exec('reset role');
 assert.equal((await db.query('select quantity from technician_sim_assignments where id=$1',[sim])).rows[0].quantity,2);
 assert.equal((await db.query('select * from technician_device_assignments')).rows.length,0);
 assert.equal((await db.query("select quantity from inventory_stock where kind='device'")).rows[0].quantity,1);
+await db.exec('set role authenticated');await call(sim,'sim',2);
+await assert.rejects(call(sim,'sim',1),/RETURN_INVALID/);
+await db.exec('reset role');
+assert.equal((await db.query('select * from technician_sim_assignments where id=$1',[sim])).rows.length,0);
+await db.exec('reset role');
+await db.query(`insert into technician_sim_assignments(id,technician_id,sim_provider_name,sim_number,quantity) values($1,$2,'P','099',2)`,[sim,tech]);
 // Released stock can be assigned again; it was not added as a duplicate receipt.
 const again=(await db.query(`insert into technician_device_assignments(technician_id,device_model,device_imei,quantity) values($1,'M','001',1) returning id`,[tech])).rows[0].id;
 await db.query(`insert into contracts(starts_on,expires_on,technician_id,contract_data) values(current_date,current_date+180,$1,'{"imei":"001","sim_number":"099","total_amount_number":"0"}')`,[tech]);

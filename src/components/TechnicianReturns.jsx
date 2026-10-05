@@ -1,3 +1,4 @@
+import {remainingReturnRows} from '../lib/technicianReturns'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../lib/supabase'
 import {allRows} from '../lib/allRows'
@@ -12,11 +13,14 @@ export default function TechnicianReturns({technicianId,devices,sims,contracts,l
  const today=new Date().toISOString().slice(0,10);
  const loadHistory=async()=>{const r=await allRows(supabase.from('technician_stock_returns').select('*').eq('technician_id',technicianId).order('created_at',{ascending:false}));if(r.error)throw r.error;setHistory(r.data||[])};
  useEffect(()=>{loadHistory().catch(e=>setMessage(e.message))},[technicianId]);
- const rows=[...devices.map(r=>({...r,kind:'device',identifier:r.device_imei})),...sims.map(r=>({...r,kind:'sim',identifier:r.sim_number}))].filter(r=>r.technician_id===technicianId);
+ const rows=remainingReturnRows([...devices.map(r=>({...r,kind:'device',identifier:r.device_imei})),...sims.map(r=>({...r,kind:'sim',identifier:r.sim_number}))].filter(r=>r.technician_id===technicianId),history);
  const inUse=row=>contracts.some(c=>isStockInstallation(c)&&String(c.contract_data?.[row.kind==='device'?'imei':'sim_number']||'').trim()===String(row.identifier).trim()&&(row.kind==='device'||c.technician_id===technicianId||(row.branch_id&&c.branch_id===row.branch_id)));
  const submit=async e=>{e.preventDefault();if(lock.current)return;lock.current=true;setBusy(true);setMessage('');try{
  const {error}=await supabase.rpc('return_technician_stock',{request_id:draft.requestId,assignment:draft.row.id,item_kind:draft.row.kind,return_quantity:Number(draft.quantity),return_date:draft.date,return_note:draft.note});
- if(error)throw error;setDraft(null);setMessage(s[11]);await reload();await loadHistory();
+ if(error)throw error;
+ // Hide/reduce this exact allocation immediately, even if the refresh fails.
+ setHistory(previous=>[{id:draft.requestId,assignment_id:draft.row.id,kind:draft.row.kind,identifier:draft.row.identifier,quantity:Number(draft.quantity),returned_on:draft.date,note:draft.note,assignment_snapshot:{quantity:draft.row.quantity}},...previous]);
+ setDraft(null);setMessage(s[11]);await reload();await loadHistory();
  }catch(e){setMessage(e.message?.includes('RETURN_INVALID')?s[12]:installationText(e.message,language))}finally{lock.current=false;setBusy(false)}};
  return <section className="mt-6 border-t pt-5"><h3 className="font-bold text-brand-navy">{s[0]}</h3><p className="mt-2 text-sm text-brand-slate">{s[1]}</p>{message&&<p role="status" className="mt-3 rounded-lg bg-orange-50 p-3 text-sm">{message}</p>}
  <div className="mt-3 divide-y">{rows.map(row=><div key={row.kind+row.id} className="flex items-center justify-between gap-3 py-3"><span>{row.kind==='device'?s[2]:s[3]} · <bdi>{row.identifier}</bdi> · {row.quantity}</span><button disabled={busy||inUse(row)} className="secondary-button" onClick={()=>{setMessage('');setDraft({row,quantity:row.quantity,date:today,note:'',requestId:crypto.randomUUID()})}}>{inUse(row)?s[13]:s[0]}</button></div>)}</div>

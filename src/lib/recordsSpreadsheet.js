@@ -1,9 +1,10 @@
 import { expenseOwnerOptions } from './expenseOwners.js'
 import * as XLSX from 'xlsx'
 import { translate } from './i18n.js'
+import { defaultExpenseCategory, expenseCategories } from './expenseCategories.js'
 const columns = {
  branch: [['branch_name','branchName','Branch name'],['branch_location','branchLocation','Branch location'],['agent_name','agentName','Agent name'],['agent_phone_number','agentPhone','Agent phone number'],['install_one_year_amount','install12','1-year installation (AFN)'],['install_six_month_amount','install6','6-month installation (AFN)'],['update_one_year_amount','update12','1-year update (AFN)'],['update_six_month_amount','update6','6-month update (AFN)']],
- expense: [['reason','reason','Reason'],['responsibility_type','responsibleFor','Responsible for'],['expense_date','date','Date'],['amount','amount','Amount']]
+ expense: [['reason','reason','Reason'],['category','expenseCategory','Expense category'],['responsibility_type','responsibleFor','Responsible for'],['expense_date','date','Date'],['amount','amount','Amount']]
 }
 const str = value => String(value ?? '').trim()
 const normalize = value => str(value).toLowerCase().replace(/[\s_]+/g,'')
@@ -29,6 +30,8 @@ export function parseRecordRows(rows,kind,branches,technicians,existing,t,employ
    for(const key of Object.keys(data).filter(key=>key.endsWith('_amount'))){data[key]=Number(data[key]);if(!Number.isFinite(data[key])||data[key]<0)fail(t.invalidCommissionAmount)}
   } else {
    if(!data.reason)fail(t.reason)
+   data.category=data.category || defaultExpenseCategory
+   if(!expenseCategories.includes(data.category))fail(t.expenseCategory || 'Expense category')
    const types=[['admin','administration'],['branch','branch'],['technician','technician'],['employee','employee']]
    const selectedOptions = locales.flatMap(locale=>expenseOwnerOptions(branches,technicians,employees,locale)).filter(option=>normalize(option.label)===normalize(data.responsibility_type))
    if(new Set(selectedOptions.map(option=>option.value)).size>1)fail(t.invalidExpenseOwner)

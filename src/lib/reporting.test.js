@@ -11,6 +11,22 @@ test('salary selected month and all payment history',()=>{const r=buildReport('s
 test('branch closing balance includes earlier debts and excludes company debt',()=>{const contracts=[contract('prior','2026-08-01'),contract('now','2026-09-06'),contract('company','2026-09-06',{payment_responsibility:'company'})];const finance=[{record_type:'collection',contract_id:'prior',amount:1000,record_date:'2026-09-06'}];const r=buildReport('branch',{...filters,branchId:'b',mode:'finance'},{...base,contracts,finance});assert.equal(metric(r,'received'),1000);assert.equal(metric(r,'closing'),9800);assert.equal(metric(r,'count'),2)})
 test('inventory includes stock, branch, technician and sale movements in range',()=>{const r=buildReport('inventory',filters,{branches:base.branches,stock:[{kind:'device',quantity:10,received_on:'2026-09-05'}],bd:[{branch_id:'b',quantity:2,assigned_on:'2026-09-06'}],ts:[{technician_id:'t',quantity:3,assigned_on:'2026-09-10'}],technicians:[{id:'t',full_name:'Tech'}],sales:[{sale_date:'2026-09-11',quantity:1}]});assert.equal(metric(r,'devicesAdded'),10);assert.equal(metric(r,'devicesAssigned'),2);assert.equal(metric(r,'simsAssigned'),3);assert.equal(r.sections[0].rows.length,3)})
 test('company matching and expense totals',()=>{const r=buildReport('company',{...filters,companyId:'c'},{...base,companies:[{id:'c',name:'Company'}],contracts:[contract('1','2026-09-06',{contract_data:{transportation_company_id:'c',plate_number:'P1'}})]});assert.equal(metric(r,'count'),1);assert.equal(r.sections[1].rows[0].plate,'P1');assert.equal(metric(buildReport('expenses',filters,{expenses:[{expense_date:'2026-09-05',amount:123.45},{expense_date:'2026-10-01',amount:100}]}),'total'),123.45)})
+test('expense reports filter an inclusive date range and one or multiple categories',()=>{
+ const expenses=[
+  {expense_date:'2026-09-05',category:'Fuel',reason:'A',amount:10},
+  {expense_date:'2026-09-06',category:'Office Rent',reason:'B',amount:20},
+  {expense_date:'2026-09-10',category:'Fuel',reason:'C',amount:30},
+  {expense_date:'2026-09-11',category:'Fuel',reason:'Outside',amount:40},
+  {expense_date:'2026-09-07',reason:'Legacy',amount:5}
+ ]
+ const fuel=buildReport('expenses',{...filters,expenseCategories:['Fuel']},{expenses})
+ assert.equal(metric(fuel,'total'),40);assert.deepEqual(fuel.sections[0].rows.map(row=>row.reason),['A','C'])
+ const several=buildReport('expenses',{...filters,expenseCategories:['Fuel','Office Rent']},{expenses})
+ assert.equal(metric(several,'total'),60);assert.equal(several.sections[0].rows.length,3)
+ const all=buildReport('expenses',{...filters,expenseCategories:[]},{expenses})
+ assert.equal(metric(all,'total'),65);assert.equal(all.sections[0].rows.find(row=>row.reason==='Legacy').category,'Miscellaneous Expenses')
+ assert.throws(()=>buildReport('expenses',{...filters,expenseCategories:['Unknown']},{expenses}),/invalid/)
+})
 test('invalid ranges and missing required selections fail',()=>{assert.throws(()=>buildReport('ministry',{start:'2026-09-10',end:'2026-09-05'},base));assert.throws(()=>buildReport('branch',filters,base));assert.throws(()=>buildReport('salary',filters,{}))})
 
 test('branch reports include unpaid renewals separately with date, branch and term filters',()=>{

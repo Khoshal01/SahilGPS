@@ -2,6 +2,7 @@ import {branchCommission} from './branchCommission.js'
 import { buildMinistryReport } from './ministry.js'
 import { financeBalances } from '../features/finance/financeLedger.js'
 import { netAmount } from './contractFinance.js'
+import { defaultExpenseCategory, validExpenseCategories } from './expenseCategories.js'
 export const reportKinds=['today','installations','ministry','salary','inventory','branch','company','expenses']
 export const localToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kabul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 export const validReportDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d || '')&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
@@ -24,6 +25,7 @@ export function buildReport(kind,filters,data) {
  const f={...filters};if(kind==='today'){f.start=localToday();f.end=f.start;f.allTime=false}
  if(!f.allTime&&(!validReportDate(f.start)||!validReportDate(f.end)||f.start>f.end))throw new Error('invalid')
  if(kind==='salary'&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(f.month || ''))throw new Error('invalid')
+ if(kind==='expenses'&&!validExpenseCategories(f.expenseCategories || []))throw new Error('invalid')
  const within=d=>!!d&&(f.allTime || (d>=f.start&&d<=f.end))
  const {contracts=[],branches=[],technicians=[],employees=[],companies=[],finance=[],expenses=[],stock=[],bd=[],bs=[],td=[],ts=[],sales=[]}=data
  const branchName=id=>id?branches.find(b=>b.id===id)?.branch_name || '—':'@mainOffice'
@@ -75,7 +77,8 @@ export function buildReport(kind,filters,data) {
  report.summary.push(['received',sum(receipts,'amount')],['commission',Math.round(commission*100)/100],['closing',group?.remaining || 0]);report.notes.push('commissionNote','periodNote');section('payments',['date','contract','amount'],receipts.map(r=>({date:r.record_date,contract:contracts.find(c=>c.id===r.contract_id)?.contract_number || '',amount:r.amount})))
  }
  if(kind==='expenses'){
- const rows=expenses.filter(r=>within(r.expense_date)).map(r=>({date:r.expense_date,reason:r.reason,responsible:r.branch_id?branchName(r.branch_id):r.technician_id?techName(r.technician_id):r.employee_id?employees.find(e=>e.id===r.employee_id)?.full_name || '—':'@mainOffice',amount:Number(r.amount)})).sort((a,b)=>a.date.localeCompare(b.date));report.summary=[['total',sum(rows,'amount')]];section('details',['date','reason','responsible','amount'],rows)
+ const selected=f.expenseCategories || []
+ const rows=expenses.filter(r=>within(r.expense_date)&&(!selected.length||selected.includes(r.category || defaultExpenseCategory))).map(r=>({date:r.expense_date,category:r.category || defaultExpenseCategory,reason:r.reason,responsible:r.branch_id?branchName(r.branch_id):r.technician_id?techName(r.technician_id):r.employee_id?employees.find(e=>e.id===r.employee_id)?.full_name || '—':'@mainOffice',amount:Number(r.amount)})).sort((a,b)=>a.date.localeCompare(b.date));report.summary=[['total',sum(rows,'amount')]];section('details',['date','category','reason','responsible','amount'],rows)
  }
  return report
 }

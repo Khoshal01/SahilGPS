@@ -10,7 +10,7 @@ test('money account ledger, transfers, receipts, salary and tenant isolation',as
  insert into auth.users values('${user}'),('${other}');grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
  grant select,insert,update,delete on all tables in schema public to authenticated;
  alter table finance_records enable row level security;create policy own on finance_records for all to authenticated using(owner_id=auth.uid()) with check(owner_id=auth.uid());`);
- for(const file of ['202609080001_company_payments_and_discounts.sql','202609080003_manual_assigned_payments.sql','202609080005_company_contract_payment.sql','202609130002_money_accounts.sql'])await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
+ for(const file of ['202609080001_company_payments_and_discounts.sql','202609080003_manual_assigned_payments.sql','202609080005_company_contract_payment.sql','202609130002_money_accounts.sql','202610220001_company_batch_payments.sql'])await db.exec(readFileSync('supabase/migrations/'+file,'utf8'));
  await db.exec(`set role authenticated;select set_config('test.user','${user}',false)`);
  const cash=(await db.query(`insert into money_accounts(account_type,account_name,responsible_employee_id,opening_balance) values('cash','Cash',$1,1000) returning id`,[user])).rows[0].id;
  const bank=(await db.query(`insert into money_accounts(account_type,account_name,bank_name,holder_name,account_number) values('bank','Bank','Bank','Owner','001') returning id`)).rows[0].id;
@@ -22,6 +22,12 @@ test('money account ledger, transfers, receipts, salary and tenant isolation',as
  await assert.rejects(db.query(`insert into finance_records(record_type,amount) values('income',100)`),/ACCOUNT_REQUIRED/);
  const contract=(await db.query(`insert into contracts(contract_data,payment_responsibility,transportation_company_id,initial_payment,payment_account_id) values('{"total_amount_number":"5400"}','company',$1,100,$2) returning id`,[company,bank])).rows[0].id;assert.equal(await bal(bank),400);
  const req=crypto.randomUUID();for(let i=0;i<2;i++)await db.query('select record_company_payment($1,$2,50,current_date,$3,$4)',[company,contract,req,bank]);assert.equal(await bal(bank),450);
+ const secondContract=(await db.query(`insert into contracts(contract_data,payment_responsibility,transportation_company_id,initial_payment,payment_account_id) values('{"total_amount_number":"5400"}','company',$1,0,$2) returning id`,[company,bank])).rows[0].id;
+ const batch=crypto.randomUUID();for(let i=0;i<2;i++)await db.query('select record_company_payments($1,$2::uuid[],6000,current_date,$3,$4)',[company,[contract,secondContract],batch,bank]);
+ assert.equal(await bal(bank),6450);assert.equal(Number((await db.query('select sum(amount) total from finance_records where contract_id=$1',[secondContract])).rows[0].total),750);
+ await assert.rejects(db.query('select record_company_payments($1,$2::uuid[],6001,current_date,$3,$4)',[company,[contract,secondContract],batch,bank]),/request has changed/);
+ await assert.rejects(db.query('select record_company_payments($1,$2::uuid[],99999,current_date,$3,$4)',[company,[contract,secondContract],crypto.randomUUID(),bank]),/selected contracts remaining balance/);assert.equal(await bal(bank),6450);
+ await assert.rejects(db.query('select record_company_payments($1,$2::uuid[],10,current_date,$3,$4)',[company,[secondContract,secondContract],crypto.randomUUID(),bank]),/only once/);
  await db.query(`update money_accounts set status='inactive' where id=$1`,[bank]);await assert.rejects(db.query(`insert into finance_records(record_type,amount,account_id) values('income',10,$1)`,[bank]),/ACCOUNT_UNAVAILABLE/);
 
  const usd=(await db.query(`insert into money_accounts(account_type,account_name,sarafi_name,saraf_name,currency,opening_balance) values('sarafi','USD','Exchange','Person','USD',500) returning id`)).rows[0].id;

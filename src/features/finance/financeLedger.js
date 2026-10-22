@@ -1,19 +1,26 @@
 import { netAmount } from '../../lib/contractFinance.js'
+import { branchCommission } from '../../lib/branchCommission.js'
 const normalize = value => String(value ?? '').trim().toLowerCase()
 const cents = value => Math.round(Number(String(value ?? 0).replace(/,/g, '')) * 100)
-const totalOf = contract => cents(netAmount(contract))
+const totalOf = (contract, branches) => {
+  const net = cents(netAmount(contract))
+  if (!contract.branch_id) return net
+  const branch = branches.find(item => item.id === contract.branch_id)
+  return Math.max(net - cents(branch ? branchCommission(branch, contract) : 0), 0)
+}
 
 export function financeBalances(contracts, records, branches, technicians) {
   const groups = new Map()
   for (const contract of contracts.filter(c => c.payment_responsibility !== 'company' && c.finance_active !== false)) {
     const ownerType = contract.branch_id ? 'branch' : 'technician'
     const ownerId = contract.branch_id || contract.technician_id
-    if (!ownerId || !(totalOf(contract) > 0)) continue
+    if (!ownerId || !(totalOf(contract, branches) > 0)) continue
     const key = `${ownerType}:${ownerId}`
     if (!groups.has(key)) groups.set(key, { ownerId, ownerType, ownerName: ownerType === 'branch' ? branches.find(x => x.id === ownerId)?.branch_name : technicians.find(x => x.id === ownerId)?.full_name, contracts: [], total: 0, received: 0, remaining: 0 })
     const group = groups.get(key)
-    const total = totalOf(contract)
-    group.contracts.push({ contract, ownerId, ownerType, total, received: 0, remaining: total })
+    const total = totalOf(contract, branches)
+    const commission = ownerType === 'branch' ? Math.max(cents(netAmount(contract)) - total, 0) : 0
+    group.contracts.push({ contract, ownerId, ownerType, total, commission, received: 0, remaining: total })
     group.total += total
   }
   const credits = []
@@ -27,7 +34,7 @@ export function financeBalances(contracts, records, branches, technicians) {
     group.received += amount
     const row = group.contracts.find(x => x.contract.id === record.contract_id)
     if (row) {
-      const applied = Math.min(amount, row.total - row.received)
+      const applied = Math.min(amount, Math.max(row.total - row.received, 0))
       row.received += applied
       if (amount > applied) credits.push({ group, record, amount: amount - applied })
     } else credits.push({ group, record, amount })
@@ -39,7 +46,7 @@ export function financeBalances(contracts, records, branches, technicians) {
     const eligible = credit.group.contracts.filter(row => !row.contract.created_at || (paidAt && Date.parse(row.contract.created_at) <= Date.parse(paidAt)))
       .sort((a, b) => String(a.contract.created_at || '').localeCompare(String(b.contract.created_at || '')) || a.contract.id.localeCompare(b.contract.id))
     for (const row of eligible) {
-      const applied = Math.min(row.total - row.received, credit.amount)
+      const applied = Math.min(Math.max(row.total - row.received, 0), credit.amount)
       row.received += applied
       credit.amount -= applied
       if (credit.amount <= 0) break
@@ -48,9 +55,10 @@ export function financeBalances(contracts, records, branches, technicians) {
   for (const group of groups.values()) {
     group.remaining = 0
     for (const row of group.contracts) {
-      row.remaining = (row.total - row.received) / 100
+      row.remaining = Math.max(row.total - row.received, 0) / 100
       group.remaining += row.remaining
       row.total /= 100
+      row.commission /= 100
       row.received /= 100
     }
     group.remaining = Math.round(group.remaining * 100) / 100

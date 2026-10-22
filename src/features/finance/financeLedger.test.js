@@ -22,6 +22,21 @@ test('contract matching trims spaces and ignores case', () => {
   assert.equal(imported[0].contract_id, 'a')
   assert.equal(balance(imported)[0].remaining, 9800)
 })
+test('branch balance subtracts its configured commission from every contract', () => {
+  const branch = { id: 'b', branch_name: 'Farah', install_one_year_amount: 250 }
+  const contract = { id: 'farah', contract_number: 'AP100', branch_id: 'b', contract_term_months: 12, contract_operation: 'installation', contract_data: { total_amount_number: 5400 } }
+  const [group] = financeBalances([contract], [], [branch], [])
+  assert.equal(group.contracts[0].commission, 250)
+  assert.equal(group.contracts[0].total, 5150)
+  assert.equal(group.remaining, 5150)
+})
+test('payments recorded before commission display changes never create a negative balance', () => {
+  const branch = { id: 'b', install_one_year_amount: 250 }
+  const contract = { id: 'farah', branch_id: 'b', contract_term_months: 12, contract_data: { total_amount_number: 5400 } }
+  const [group] = financeBalances([contract], [{record_type:'collection',contract_id:'farah',amount:5400}], [branch], [])
+  assert.equal(group.contracts[0].remaining, 0)
+  assert.equal(group.remaining, 0)
+})
 test('unmatched and conflicting owners fail before insertion', () => {
   for (const row of [{ Branch: 'Unknown' }, {}, { Contract: 'AP001', Branch: 'Other' }]) {
     assert.throws(() => importFinanceRows([{ Type: 'collection', Amount: 500, ...row }], context), /Excel row 2/)

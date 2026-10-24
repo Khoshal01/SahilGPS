@@ -8,6 +8,7 @@ const labels = {
  'Select at least one contract.': ['حداقل یک قرارداد را انتخاب کنید.', 'لږ تر لږه یو قرارداد وټاکئ.'],
  'Select one or more contracts before recording a company payment.': ['قبل از ثبت پرداخت شرکت، یک یا چند قرارداد را انتخاب کنید.', 'د شرکت د تادیې له ثبت مخکې یو یا څو قراردادونه وټاکئ.'],
  'Pay selected balance in full': ['پرداخت کامل بیلانس انتخاب‌شده', 'ټاکل شوی بیلانس بشپړ ورکړئ'],
+ 'A partial payment leaves an equal remaining balance on the selected contracts.': ['در پرداخت قسمی، بیلانس باقی‌مانده میان قراردادهای انتخاب‌شده به‌صورت مساوی تقسیم می‌شود.', 'په جزوي تادیه کې، پاتې بیلانس پر ټاکل شویو قراردادونو په مساوي ډول وېشل کېږي.'],
  'Payment exceeds the selected contracts remaining balance.': ['پرداخت بیشتر از بیلانس باقی‌مانده قراردادهای انتخاب‌شده است.', 'تادیه د ټاکل شویو قراردادونو له پاتې بیلانس زیاته ده.'],
  'Select contracts and enter a valid payment amount and date.': ['قراردادها را انتخاب و مبلغ و تاریخ پرداخت معتبر وارد کنید.', 'قراردادونه وټاکئ او د تادیې معتبر مبلغ او نېټه ولیکئ.'],
  'Select active contracts assigned to this company.': ['قراردادهای فعال مربوط به این شرکت را انتخاب کنید.', 'د دې شرکت اړوند فعال قراردادونه وټاکئ.'],

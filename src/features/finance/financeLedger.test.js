@@ -23,12 +23,12 @@ test('contract matching trims spaces and ignores case', () => {
   assert.equal(balance(imported)[0].remaining, 9800)
 })
 test('branch balance subtracts its configured commission from every contract', () => {
-  const branch = { id: 'b', branch_name: 'Farah', install_one_year_amount: 250 }
+  const branch = { id: 'b', branch_name: 'Farah', install_one_year_amount: 200 }
   const contract = { id: 'farah', contract_number: 'AP100', branch_id: 'b', contract_term_months: 12, contract_operation: 'installation', contract_data: { total_amount_number: 5400 } }
   const [group] = financeBalances([contract], [], [branch], [])
-  assert.equal(group.contracts[0].commission, 250)
-  assert.equal(group.contracts[0].total, 5150)
-  assert.equal(group.remaining, 5150)
+  assert.equal(group.contracts[0].commission, 200)
+  assert.equal(group.contracts[0].total, 5200)
+  assert.equal(group.remaining, 5200)
 })
 test('payments recorded before commission display changes never create a negative balance', () => {
   const branch = { id: 'b', install_one_year_amount: 250 }

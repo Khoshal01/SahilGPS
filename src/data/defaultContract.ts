@@ -79,13 +79,13 @@ export const EMPTY_CONTRACT_TEMPLATE: ContractRecord = {
 export const EXACT_SAMPLE_CONTRACT: ContractRecord = {
   contract_number: 'AP001076',
   contract_type: 'new',
-  starts_on: '1/9/2026',
-  expires_on: '1/9/2027',
+  starts_on: '2026-09-01',
+  expires_on: '2027-09-01',
   contract_data: {
     contract_number: 'AP001076',
     contract_type: 'new',
-    starts_on: '1/9/2026',
-    expires_on: '1/9/2027',
+    starts_on: '2026-09-01',
+    expires_on: '2027-09-01',
     contract_start_status: '',
 
     // Financials

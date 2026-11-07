@@ -6,12 +6,13 @@ import { Download, Printer, FileText, Cpu, User, Users, Building2, Car, Sparkles
 import { ContractDocument } from '../../components/ContractDocument';
 import { contractUi } from '../../lib/contractUi';
 import { downloadContractPdf, printContract } from '../../lib/contractPdf';
+import SolarHijriDateInput from '../../components/SolarHijriDateInput';
 
 export const INITIAL_CONTRACT = {
   contract_number: 'AP001076',
   language: 'fa',
-  starts_on: '1/9/2026',
-  expires_on: '1/9/2027',
+  starts_on: '2026-09-01',
+  expires_on: '2027-09-01',
   contract_type: 'new',
   contract_data: {
     device_price: 3000,
@@ -179,21 +180,11 @@ export function ContractPage({ contract, setContract, references = { owners: [],
             </div>
             <div>
               <label className="block font-semibold mb-1">{ui("تاریخ آغاز")}</label>
-              <input
-                type="date"
-                value={contract.starts_on}
-                onChange={(e) => updateContract('starts_on', e.target.value)}
-                className="w-full border p-2 rounded-md"
-              />
+              <SolarHijriDateInput value={contract.starts_on} onChange={(value) => updateContract('starts_on', value)} ariaLabel={ui('تاریخ آغاز')} required />
             </div>
             <div>
               <label className="block font-semibold mb-1">{ui("تاریخ ختم")}</label>
-              <input
-                type="date"
-                value={contract.expires_on}
-                onChange={(e) => updateContract('expires_on', e.target.value)}
-                className="w-full border p-2 rounded-md"
-              />
+              <SolarHijriDateInput value={contract.expires_on} onChange={(value) => updateContract('expires_on', value)} ariaLabel={ui('تاریخ ختم')} required />
             </div>
             <div>
               <label className="block font-semibold mb-1">{ui("قیمت دستگاه (افغانی)")}</label>

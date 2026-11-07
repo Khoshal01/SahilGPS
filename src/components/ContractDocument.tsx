@@ -3,6 +3,7 @@ import React from 'react';
 import { ContractRecord } from '../types';
 import { EMPTY_CONTRACT_TEMPLATE } from '../data/defaultContract';
 import { AfghanPanahLogo, EmblemLogo, MinistryLogo } from './Logos';
+import { formatSolarHijri } from '../lib/solarHijri';
 
 export interface ContractDocumentProps {
   contract?: ContractRecord;
@@ -144,10 +145,10 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                   تاریخ آغاز
                 </td>
                 <td className="border-l-2 border-black p-1 font-black text-black font-mono h-6">
-                  {isNew ? contract.starts_on : ''}
+                  {isNew ? formatSolarHijri(contract.starts_on) : ''}
                 </td>
                 <td className="border-l-2 border-black p-1 font-mono font-bold h-6">
-                  {!isNew ? contract.starts_on : ''}
+                  {!isNew ? formatSolarHijri(contract.starts_on) : ''}
                 </td>
                 <td className="border-l-2 border-black p-1 font-black" rowSpan={2}>
                   {''}
@@ -169,10 +170,10 @@ export const ContractDocument: React.FC<ContractDocumentProps> = ({
                   تاریخ ختم
                 </td>
                 <td className="border-l-2 border-black p-1 font-black text-black font-mono">
-                  {isNew ? contract.expires_on : ''}
+                  {isNew ? formatSolarHijri(contract.expires_on) : ''}
                 </td>
                 <td className="border-l-2 border-black p-1 font-mono font-bold">
-                  {!isNew ? contract.expires_on : ''}
+                  {!isNew ? formatSolarHijri(contract.expires_on) : ''}
                 </td>
                 <td className="border-l-2 border-black p-1 font-black font-mono text-sm">
                   {d.device_price || ''}

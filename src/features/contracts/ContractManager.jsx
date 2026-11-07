@@ -12,6 +12,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import ContractPage, { INITIAL_CONTRACT } from './ContractPage';
 import { saveContract, listContracts, matchesContract } from '../../lib/contracts';
 import { supabase } from '../../lib/supabase';
+import { formatSolarHijri } from '../../lib/solarHijri';
 
 const blank = () => ({ contract_number: '', language: 'fa', starts_on: new Date().toISOString().slice(0, 10), expires_on: '', contract_type: 'new', contract_data: Object.fromEntries(Object.keys(INITIAL_CONTRACT.contract_data).map(key => [key, ''])) });
 export default function ContractManager({ language = 'en' }) {
@@ -112,7 +113,7 @@ export default function ContractManager({ language = 'en' }) {
           <td className="p-3" dir="ltr">{record.contract_number}</td>
           <td className="p-3">{record.contract_data.owner_name}<div className="text-xs text-slate-500">{record.contract_data.owner_phone}</div></td>
           <td className="p-3">{record.contract_data.plate_number}</td>
-          <td className="p-3" dir="ltr">{record.starts_on}<br />{record.expires_on}</td>
+          <td className="p-3">{formatSolarHijri(record.starts_on)}<br />{formatSolarHijri(record.expires_on)}</td>
           <td className="p-3">{record.contract_data.history_action === 'edit' ? ui("ویرایش") : record.contract_data.contract_type === 'renewal' || record.parent_contract_id ? ui("تمدید") : ui("جدید")}</td>
           <td className="p-3">{records.find(item => item.id === record.parent_contract_id)?.contract_number || '—'}</td>
           <td className="p-3">{ui(record.finance_active === false ? "Previous version" : summaryFor(record).status)}</td><td className="p-3"><div className="flex gap-2">{[['view', ui("مشاهده")], ['edit', ui("ویرایش")], ['renewal', ui("تمدید")]].map(([action, label]) => <button disabled={saving || downloading} className="secondary-button whitespace-nowrap" key={action} onClick={() => open(record, action)}>{label}</button>)}<button disabled={saving || downloading} className="secondary-button whitespace-nowrap" onClick={() => download(record)}>{downloading ? ui("در حال ایجاد فایل...") : ui("دریافت PDF")}</button></div></td>

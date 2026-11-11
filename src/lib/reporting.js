@@ -3,7 +3,7 @@ import { buildMinistryReport } from './ministry.js'
 import { financeBalances } from '../features/finance/financeLedger.js'
 import { netAmount } from './contractFinance.js'
 import { defaultExpenseCategory, validExpenseCategories } from './expenseCategories.js'
-export const reportKinds=['today','installations','ministry','salary','inventory','branch','company','expenses']
+export const reportKinds=['today','installations','ministry','salary','inventory','branch','company','expenses','income']
 export const localToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kabul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 export const validReportDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d || '')&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
 const sum=(rows,key)=>Math.round(rows.reduce((n,r)=>n+Number(r[key] || 0),0)*100)/100
@@ -27,7 +27,7 @@ export function buildReport(kind,filters,data) {
  if(kind==='salary'&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(f.month || ''))throw new Error('invalid')
  if(kind==='expenses'&&!validExpenseCategories(f.expenseCategories || []))throw new Error('invalid')
  const within=d=>!!d&&(f.allTime || (d>=f.start&&d<=f.end))
- const {contracts=[],branches=[],technicians=[],employees=[],companies=[],finance=[],expenses=[],stock=[],bd=[],bs=[],td=[],ts=[],sales=[]}=data
+ const {contracts=[],branches=[],technicians=[],employees=[],companies=[],accounts=[],finance=[],expenses=[],stock=[],bd=[],bs=[],td=[],ts=[],sales=[]}=data
  const branchName=id=>id?branches.find(b=>b.id===id)?.branch_name || '—':'@mainOffice'
  const techName=id=>technicians.find(t=>t.id===id)?.full_name || '—'
  const companyId=c=>c.transportation_company_id || c.contract_data?.transportation_company_id
@@ -37,7 +37,7 @@ export function buildReport(kind,filters,data) {
  if(f.term)installed=installed.filter(c=>months(c)===Number(f.term))
  if(kind==='company'){if(!companies.some(c=>c.id===f.companyId))throw new Error('invalid');installed=installed.filter(c=>companyId(c)===f.companyId)}
  if(kind==='branch'&&!branches.some(b=>b.id===f.branchId))throw new Error('invalid')
- const contractRows=items=>items.map(c=>({date:dateOf(c),contract:c.contract_number,plate:c.contract_data?.plate_number || '—',branchName:branchName(c.branch_id),technician:techName(c.technician_id),term:months(c),imei:c.contract_data?.imei || '',sim:c.contract_data?.sim_number || '',companyName:companies.find(x=>x.id===companyId(c))?.name || c.contract_data?.company_name || ''})).sort((a,b)=>a.date.localeCompare(b.date))
+ const contractRows=items=>items.map(c=>({date:dateOf(c),contract:c.contract_number,plate:c.contract_data?.plate_number || '—',branchName:branchName(c.branch_id),technician:techName(c.technician_id),term:months(c),imei:c.contract_data?.imei || '',sim:c.contract_data?.sim_number || '',companyName:companies.find(x=>x.id===companyId(c))?.name || c.contract_data?.company_name || '',amountAfterDiscount:netAmount(c),discountAmount:Number(c.discount_amount || 0)})).sort((a,b)=>a.date.localeCompare(b.date))
  const installRows=contractRows(installed)
  const report={kind,filters:f,generatedAt:new Date().toISOString(),summary:[],notes:[],sections:[]}
  const section=(title,columns,rows)=>report.sections.push({title,columns,rows})
@@ -46,7 +46,7 @@ export function buildReport(kind,filters,data) {
  if(kind==='company')report.summary.push(['companyName',companies.find(c=>c.id===f.companyId).name])
  if(f.branchId)report.summary.push(['branchName',branchName(f.branchId==='main'?null:f.branchId)])
  const groups=new Map();for(const row of installRows){const group=groups.get(row.branchName)||{branchName:row.branchName,count:0,year:0,halfYear:0};group.count++;if(row.term===12)group.year++;if(row.term===6)group.halfYear++;groups.set(row.branchName,group)}
- section('byBranch',['branchName','count','year','halfYear'],[...groups.values()]);section('details',['date','contract','plate','branchName','technician','term','imei','sim','companyName'],installRows)
+ section('byBranch',['branchName','count','year','halfYear'],[...groups.values()]);section('details',['date','contract','plate','branchName','technician','term','imei','sim','companyName','amountAfterDiscount','discountAmount'],installRows)
  if(kind==='branch'){
  const renewed=active.filter(c=>!isInstall(c)&&within(dateOf(c))&&c.branch_id===f.branchId&&(!f.term||months(c)===Number(f.term)))
  report.summary.push(['renewals',renewed.length],['renewalYear',renewed.filter(c=>months(c)===12).length],['renewalHalfYear',renewed.filter(c=>months(c)===6).length])
@@ -79,6 +79,22 @@ export function buildReport(kind,filters,data) {
  if(kind==='expenses'){
  const selected=f.expenseCategories || []
  const rows=expenses.filter(r=>within(r.expense_date)&&(!selected.length||selected.includes(r.category || defaultExpenseCategory))).map(r=>({date:r.expense_date,category:r.category || defaultExpenseCategory,reason:r.reason,responsible:r.branch_id?branchName(r.branch_id):r.technician_id?techName(r.technician_id):r.employee_id?employees.find(e=>e.id===r.employee_id)?.full_name || '—':'@mainOffice',amount:Number(r.amount)})).sort((a,b)=>a.date.localeCompare(b.date));report.summary=[['total',sum(rows,'amount')]];section('details',['date','category','reason','responsible','amount'],rows)
+ }
+ if(kind==='income'){
+ const contractById=new Map(contracts.map(c=>[c.id,c]))
+ const accountById=new Map(accounts.map(a=>[a.id,a.account_name]))
+ const rows=finance.filter(r=>['collection','income'].includes(r.record_type)&&within(r.record_date)).map(r=>{
+  const contract=contractById.get(r.contract_id)
+  const source=r.record_type==='income'?'@otherIncomeSource':contract?'@contractPayment':r.branch_id?'@branchIncome':r.technician_id?'@technicianIncome':'@contractPayment'
+  const sourceDetail=contract?contract.contract_number:r.note || (r.branch_id?branchName(r.branch_id):r.technician_id?techName(r.technician_id):'—')
+  return {date:r.record_date,source,sourceDetail,plate:contract?.contract_data?.plate_number || '',accountName:accountById.get(r.account_id) || '@unassignedAccount',amount:Number(r.amount)}
+ }).sort((a,b)=>a.date.localeCompare(b.date)||a.sourceDetail.localeCompare(b.sourceDetail))
+ const byAccount=new Map()
+ for(const row of rows){const group=byAccount.get(row.accountName)||{accountName:row.accountName,receiptCount:0,amount:0};group.receiptCount+=1;group.amount=Math.round((group.amount+row.amount)*100)/100;byAccount.set(row.accountName,group)}
+ report.summary=[['totalIncome',sum(rows,'amount')],['contractIncome',sum(rows.filter(r=>r.source!=='@otherIncomeSource'),'amount')],['otherIncome',sum(rows.filter(r=>r.source==='@otherIncomeSource'),'amount')]]
+ report.notes.push('incomeNote')
+ section('byAccount',['accountName','receiptCount','amount'],[...byAccount.values()])
+ section('details',['date','source','sourceDetail','plate','accountName','amount'],rows)
  }
  return report
 }

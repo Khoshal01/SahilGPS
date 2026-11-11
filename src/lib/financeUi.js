@@ -1,4 +1,12 @@
 const labels = {
+ 'Edit other income': ['ویرایش عاید دیگر', 'د نورو عوایدو سمون'],
+ 'Delete other income': ['حذف عاید دیگر', 'نور عاید ړنګ کړئ'],
+ 'Other income updated.': ['عاید دیگر ویرایش شد.', 'نور عاید سم شو.'],
+ 'Other income saved.': ['عاید دیگر ثبت شد.', 'نور عاید ثبت شو.'],
+ 'Other income deleted.': ['عاید دیگر حذف شد.', 'نور عاید ړنګ شو.'],
+ 'This income entry changed. Refresh and try again.': ['این ثبت عاید تغییر کرده است. صفحه را تازه‌سازی کرده و دوباره تلاش کنید.', 'دا د عاید ثبت بدل شوی دی. پاڼه تازه کړئ او بیا هڅه وکړئ.'],
+ 'Delete this other income entry? Its amount will be removed from the account balance.': ['این عاید دیگر حذف شود؟ مبلغ آن از مانده حساب کم خواهد شد.', 'دا نور عاید ړنګ شي؟ اندازه به یې د حساب له بیلانس څخه کمه شي.'],
+ 'Save changes': ['ذخیره تغییرات', 'بدلونونه خوندي کړئ'],
  'After branch commission': ['بعد از کمیشن نمایندگی', 'د څانګې له کمېشن وروسته'],
  'Branch commission': ['کمیشن نمایندگی', 'د څانګې کمېشن'],
  'Select contracts': ['انتخاب قراردادها', 'قراردادونه وټاکئ'],

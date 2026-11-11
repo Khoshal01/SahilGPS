@@ -1,11 +1,13 @@
 // src/lib/ministryText.js
 var labels = {
+  taxi: ["Taxi", "\u062A\u06A9\u0633\u06CC", "\u067C\u06A9\u0633\u064A"],
+  private: ["Private car", "\u0634\u062E\u0635\u06CC", "\u0634\u062E\u0635\u064A"],
   edit: ["Edit report", "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u06AF\u0632\u0627\u0631\u0634", "\u0631\u0627\u067E\u0648\u0631 \u0633\u0645 \u06A9\u0693\u0626"],
   update: ["Update report preview", "\u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u06AF\u0632\u0627\u0631\u0634", "\u062F \u0631\u0627\u067E\u0648\u0631 \u0645\u062E\u06A9\u062A\u0646\u0647 \u062A\u0627\u0632\u0647 \u06A9\u0693\u0626"],
   cancelEdit: ["Cancel changes", "\u0644\u063A\u0648 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A", "\u0628\u062F\u0644\u0648\u0646\u0648\u0646\u0647 \u0644\u063A\u0648\u0647 \u06A9\u0693\u0626"],
-  editHelp: ["Edit any column below, update the preview, then save the revised report. Original system records stay unchanged.", "\u0647\u0631 \u0633\u062A\u0648\u0646 \u0631\u0627 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06A9\u0646\u06CC\u062F\u060C \u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u0631\u0627 \u0628\u0647\u200C\u0631\u0648\u0632 \u06A9\u0631\u062F\u0647 \u0648 \u06AF\u0632\u0627\u0631\u0634 \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647 \u0631\u0627 \u0630\u062E\u06CC\u0631\u0647 \u06A9\u0646\u06CC\u062F. \u062B\u0628\u062A\u200C\u0647\u0627\u06CC \u0627\u0635\u0644\u06CC \u0633\u06CC\u0633\u062A\u0645 \u062A\u063A\u06CC\u06CC\u0631 \u0646\u0645\u06CC\u200C\u06A9\u0646\u0646\u062F.", "\u0644\u0627\u0646\u062F\u06D0 \u0647\u0631 \u0633\u062A\u0648\u0646 \u0633\u0645 \u06A9\u0693\u0626\u060C \u0645\u062E\u06A9\u062A\u0646\u0647 \u062A\u0627\u0632\u0647 \u0627\u0648 \u0633\u0645 \u0634\u0648\u06CC \u0631\u0627\u067E\u0648\u0631 \u062E\u0648\u0646\u062F\u064A \u06A9\u0693\u0626. \u062F \u0633\u06CC\u0633\u062A\u0645 \u0627\u0635\u0644\u064A \u062B\u0628\u062A\u0648\u0646\u0647 \u0646\u0647 \u0628\u062F\u0644\u06D0\u0696\u064A."],
-  invalidRows: ["Row numbers must be unique positive whole numbers.", "\u0634\u0645\u0627\u0631\u0647 \u0633\u0637\u0631\u0647\u0627 \u0628\u0627\u06CC\u062F \u0627\u0639\u062F\u0627\u062F \u0635\u062D\u06CC\u062D \u0645\u062B\u0628\u062A \u0648 \u063A\u06CC\u0631\u062A\u06A9\u0631\u0627\u0631\u06CC \u0628\u0627\u0634\u0646\u062F.", "\u062F \u0642\u0637\u0627\u0631 \u0634\u0645\u06D0\u0631\u06D0 \u0628\u0627\u06CC\u062F \u0645\u062B\u0628\u062A\u06D0 \u0628\u0634\u067E\u0693\u06D0 \u0627\u0648 \u0628\u06D0\u200C\u062A\u06A9\u0631\u0627\u0631\u0647 \u0648\u064A."],
-  revision: ["Revised report", "\u06AF\u0632\u0627\u0631\u0634 \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647", "\u0633\u0645 \u0634\u0648\u06CC \u0631\u0627\u067E\u0648\u0631"],
+  editHelp: ["Edit any column below, update the preview, then save the revised report. Original system records stay unchanged.", "\u0647\u0631 \u0633\u062A\u0648\u0646 \u0631\u0627 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06A9\u0646\u06CC\u062F\u060C \u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u0631\u0627 \u0628\u0647\u200C\u0631\u0648\u0632 \u06A9\u0631\u062F\u0647 \u0648 \u06AF\u0632\u0627\u0631\u0634 \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647 \u0631\u0627 \u0630\u062E\u06CC\u0631\u0647 \u06A9\u0646\u06CC\u062F. \u062B\u0628\u062A\u200C\u0647\u0627\u06CC \u0627\u0635\u0644\u06CC \u0633\u06CC\u0633\u062A\u0645 \u062A\u063A\u06CC\u06CC\u0631 \u0646\u0645\u06CC\u200C\u06A9\u0646\u0646\u062F.", "\u0644\u0627\u0646\u062F\u06D0 \u0647\u0631 \u0633\u062A\u0648\u0646 \u0633\u0645 \u06A9\u0693\u0626\u060C \u0645\u062E\u06A9\u062A\u0646\u0647 \u062A\u0627\u0632\u0647 \u06A9\u0693\u0626 \u0627\u0648 \u0631\u0627\u067E\u0648\u0631 \u062E\u0648\u0646\u062F\u064A \u06A9\u0693\u0626. \u0627\u0635\u0644\u064A \u062B\u0628\u062A\u0648\u0646\u0647 \u0646\u0647 \u0628\u062F\u0644\u06D0\u0696\u064A."],
+  invalidRows: ["Row numbers must be unique positive whole numbers.", "\u0634\u0645\u0627\u0631\u0647 \u0633\u0637\u0631\u0647\u0627 \u0628\u0627\u06CC\u062F \u0627\u0639\u062F\u0627\u062F \u0635\u062D\u06CC\u062D \u0645\u062B\u0628\u062A \u0648 \u06CC\u06A9\u062A\u0627 \u0628\u0627\u0634\u0646\u062F.", "\u062F \u0642\u0637\u0627\u0631 \u0634\u0645\u06D0\u0631\u06D0 \u0628\u0627\u06CC\u062F \u0645\u062B\u0628\u062A\u06D0 \u0627\u0648 \u0628\u06D0 \u0633\u0627\u0631\u064A \u0628\u0634\u067E\u0693\u06D0 \u0634\u0645\u06D0\u0631\u06D0 \u0648\u064A."],
+  noMatchingRecords: ["No installations match this branch and date range. Check the selected dates and branch.", "\u0647\u06CC\u0686 \u0646\u0635\u0628\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u0646\u0645\u0627\u06CC\u0646\u062F\u06AF\u06CC \u0648 \u0645\u062D\u062F\u0648\u062F\u0647 \u062A\u0627\u0631\u06CC\u062E \u0645\u0637\u0627\u0628\u0642\u062A \u0646\u062F\u0627\u0631\u062F. \u062A\u0627\u0631\u06CC\u062E \u0648 \u0646\u0645\u0627\u06CC\u0646\u062F\u06AF\u06CC \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.", "\u062F \u062F\u06D0 \u0685\u0627\u0646\u06AB\u06D0 \u0627\u0648 \u0646\u06D0\u067C\u0648 \u0644\u067E\u0627\u0631\u0647 \u0646\u0635\u0628\u0648\u0646\u0647 \u0646\u0634\u062A\u0647. \u067C\u0627\u06A9\u0644 \u0634\u0648\u06D0 \u0646\u06D0\u067C\u06D0 \u0627\u0648 \u0685\u0627\u0646\u06AB\u0647 \u0648\u06AB\u0648\u0631\u0626."],
   ministry: ["Ministry reports", "\u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u06CC \u0648\u0632\u0627\u0631\u062A", "\u062F \u0648\u0632\u0627\u0631\u062A \u0631\u0627\u067E\u0648\u0631\u0648\u0646\u0647"],
   period: ["Reporting period", "\u062F\u0648\u0631\u0647 \u06AF\u0632\u0627\u0631\u0634", "\u062F \u0631\u0627\u067E\u0648\u0631 \u0645\u0648\u062F\u0647"],
   weekly: ["Weekly", "\u0647\u0641\u062A\u06AF\u06CC", "\u0627\u0648\u0648\u0646\u06CC\u0632"],
@@ -59,8 +61,31 @@ function solarDate(date) {
   const p = solarParts(date);
   return `${p.year}/${String(p.month).padStart(2, "0")}/${String(p.day).padStart(2, "0")}`;
 }
+var normalizeVehicleText = (value) => String(value || "").normalize("NFKC").replace(/[يى]/g, "\u06CC").replace(/ك/g, "\u06A9").replace(/[\u0640\u064b-\u065f\u0670\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/[\u200c\u200d]/g, " ").replace(/[۰-۹]/g, (c) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(c))).replace(/[٠-٩]/g, (c) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(c))).trim().toLowerCase();
+function vehicleCategory(value) {
+  const v = normalizeVehicleText(value);
+  if (/تکسی|تاکسی|taxi/.test(v)) return "taxi";
+  if (/شخصی|private/.test(v)) return "private";
+  if (/لاری|لارۍ|truck|lorry|باربری|اکتروز|اکتروس|actros|ترانگو|trago/.test(v) || v === "\u0644") return "truck";
+  if (/هایس|هايس|hiace/.test(v)) return "hiace";
+  if (/کاستر|کوسټر|coaster/.test(v)) return "coaster";
+  if (/(?:^|[^0-9])(?:580|404)(?:$|[^0-9])/.test(v)) return "bus";
+  if (/بس|bus/.test(v) || v === "\u0628") return "regularBus";
+  return "other";
+}
 function ministryTotals(rows) {
-  return ["bus", "truck", "coaster", "hiace", "other"].map((category) => ({ category, new: rows.filter((r) => r.category === category && !r.renewal).length, renewal: rows.filter((r) => r.category === category && r.renewal).length })).filter((r) => r.category !== "other" || r.new + r.renewal > 0);
+  const categoryOf = (r) => r.category === "regularBus" ? "other" : r.category;
+  return ["bus", "truck", "coaster", "hiace", "taxi", "private", "other"].map((category) => ({ category, new: rows.filter((r) => categoryOf(r) === category && !r.renewal).length, renewal: rows.filter((r) => categoryOf(r) === category && r.renewal).length })).filter((r) => !["taxi", "private", "other"].includes(r.category) || r.new + r.renewal > 0);
+}
+function ministryVehicle(value, category) {
+  const text = String(value || "").replace(/[۰-۹]/g, (c) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(c))).replace(/ي/g, "\u06CC").trim();
+  const resolved = category && category !== "other" ? category : vehicleCategory(text);
+  return { taxi: "\u062A\u06A9\u0633\u06CC", private: "\u0634\u062E\u0635\u06CC", hiace: "\u0644", coaster: "\u0628", bus: "\u0628", regularBus: "\u0628", truck: "\u0644" }[resolved] || text;
+}
+function ministryProvince(value) {
+  const text = String(value || "").replace(/ي/g, "\u06CC").replace(/ك/g, "\u06A9").replace(/[\u200c\u200d]/g, " ").trim();
+  const provinces = ["\u06A9\u0627\u0628\u0644", "\u0647\u0631\u0627\u062A", "\u0641\u0631\u0627\u0647", "\u0628\u0644\u062E", "\u0642\u0646\u062F\u0647\u0627\u0631", "\u06A9\u0646\u062F\u0647\u0627\u0631", "\u0646\u0646\u06AF\u0631\u0647\u0627\u0631", "\u0644\u063A\u0645\u0627\u0646", "\u06A9\u0646\u0631", "\u0646\u0648\u0631\u0633\u062A\u0627\u0646", "\u0628\u062F\u062E\u0634\u0627\u0646", "\u062A\u062E\u0627\u0631", "\u06A9\u0646\u062F\u0632", "\u0628\u063A\u0644\u0627\u0646", "\u0633\u0645\u0646\u06AF\u0627\u0646", "\u0633\u0631\u067E\u0644", "\u062C\u0648\u0632\u062C\u0627\u0646", "\u0641\u0627\u0631\u06CC\u0627\u0628", "\u0628\u0627\u062F\u063A\u06CC\u0633", "\u063A\u0648\u0631", "\u0628\u0627\u0645\u06CC\u0627\u0646", "\u062F\u0627\u06CC\u06A9\u0646\u062F\u06CC", "\u0627\u0631\u0632\u06AF\u0627\u0646", "\u0632\u0627\u0628\u0644", "\u063A\u0632\u0646\u06CC", "\u067E\u06A9\u062A\u06CC\u0627", "\u067E\u06A9\u062A\u06CC\u06A9\u0627", "\u062E\u0648\u0633\u062A", "\u0644\u0648\u06AF\u0631", "\u0648\u0631\u062F\u06A9", "\u067E\u0631\u0648\u0627\u0646", "\u06A9\u0627\u067E\u06CC\u0633\u0627", "\u067E\u0646\u062C\u0634\u06CC\u0631", "\u0646\u06CC\u0645\u0631\u0648\u0632", "\u0647\u0644\u0645\u0646\u062F"];
+  return provinces.find((p) => text.includes(p)) || text.replace(/^(?:[لپت]\s*[.،:\-]?\s+|ولایت\s+)/, "").replace(/[^\p{L}\s]/gu, "").trim();
 }
 
 // src/lib/ministryTemplate.json
@@ -75,7 +100,7 @@ var ministryTemplate_default = {
 
 // src/features/reporting/MinistryDocument.jsx
 import { Fragment, jsx, jsxs } from "react/jsx-runtime";
-var ministryCss = `.ministry-document{font-family:Calibri,Arial,sans-serif;color:#000;background:#fff;padding:22px;max-width:1000px;margin:auto}.ministry-document table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px}.ministry-document td,.ministry-document th{border:1px solid black;padding:5px 3px;text-align:center;overflow-wrap:anywhere}.ministry-document .orange{background:#ff4802;color:white;font-weight:bold}.ministry-document .ministry-brand{height:80px;position:relative;padding:10px}.ministry-document h1{font-size:22px;text-align:center;margin:10px 180px}.ministry-document .ministry-logo{position:absolute;left:12px;top:18px;width:175px;height:auto}.ministry-document .ministry-title{font-size:15px;font-weight:bold}.ministry-document .ministry-notes td{text-align:right;font-size:11px;padding:7px}.ministry-document .signature{height:50px}.ministry-document .ministry-detail td{min-height:22px}.ministry-document .ministry-summary{break-inside:avoid}@page{size:A4 portrait;margin:8mm}@media print{.ministry-document{padding:0;max-width:none}.ministry-document table{font-size:9px}.ministry-document td,.ministry-document th{padding:3px 2px}.ministry-document tr{break-inside:avoid}.ministry-document thead{display:table-header-group}.ministry-document h1{font-size:18px;margin:10px 160px}.ministry-document .ministry-logo{width:150px}.ministry-document .ministry-notes td{font-size:9px;padding:4px}}`;
+var ministryCss = `.ministry-document{font-family:Calibri,Arial,sans-serif;color:#000;background:#fff;padding:0;max-width:1000px;margin:auto;overflow-x:auto}.ministry-document table{width:100%;min-width:740px;border-collapse:collapse;table-layout:fixed;font-size:11px;line-height:1.15}.ministry-document td,.ministry-document th{border:1px solid #000;padding:1px 2px;text-align:center;vertical-align:middle;overflow-wrap:break-word;background:#fff;color:#000;letter-spacing:normal;text-transform:none}.ministry-document .orange>th,.ministry-document .orange>td{background:#ff4802;color:#fff;font-weight:bold}.ministry-document .ministry-brand{height:70px;position:relative;padding:0}.ministry-document h1{font-size:19px;text-align:center;margin:8px 180px;font-weight:bold;line-height:1.3}.ministry-document .ministry-logo{position:absolute;left:10%;top:16px;width:175px;height:auto}.ministry-document .ministry-title{font-size:11px;font-weight:bold}.ministry-document .ministry-detail td{height:18px}.ministry-document .ministry-summary td,.ministry-document .ministry-summary th{height:18px;padding:1px 2px}.ministry-document .ministry-notes td{text-align:right;font-size:10px;padding:2px}.ministry-document .ministry-notes tr:last-child td{height:48px;vertical-align:bottom}.ministry-document .ministry-summary{break-inside:avoid}.ministry-document tr{break-inside:avoid}.ministry-document thead{display:table-header-group}@page{size:A4 portrait;margin:5mm}@media print{.ministry-document{max-width:none;overflow:visible;print-color-adjust:exact;-webkit-print-color-adjust:exact}.ministry-document table{min-width:0;font-size:8px}.ministry-document td,.ministry-document th{padding:1px}.ministry-document .ministry-brand{height:55px}.ministry-document h1{font-size:14px;margin:6px 150px}.ministry-document .ministry-logo{width:140px;top:12px;left:8%}.ministry-document .ministry-title{font-size:9px}.ministry-document .ministry-detail td,.ministry-document .ministry-summary td,.ministry-document .ministry-summary th{height:14px}.ministry-document .ministry-notes td{font-size:8px;padding:1px}}`;
 function MinistryDocument({ report, language }) {
   const t = ministryText(language), m = report.ministry, totals = ministryTotals(m.rows);
   return /* @__PURE__ */ jsx("article", { className: "ministry-document", dir: language === "en" ? "ltr" : "rtl", children: /* @__PURE__ */ jsxs("table", { children: [
@@ -85,8 +110,8 @@ function MinistryDocument({ report, language }) {
         /* @__PURE__ */ jsx("img", { className: "ministry-logo", src: "file:///D:/Rayan%20Tech%20solution/GPS/public/ministry-logo.png", alt: "" }),
         /* @__PURE__ */ jsx("h1", { children: m.companyName })
       ] }) }),
-      /* @__PURE__ */ jsx("tr", { children: /* @__PURE__ */ jsx("td", { colSpan: 11, className: "ministry-title", children: ministryTitle(t, report.filters.ministryPeriod) }) }),
-      /* @__PURE__ */ jsxs("tr", { children: [
+      /* @__PURE__ */ jsx("tr", { className: "orange", children: /* @__PURE__ */ jsx("td", { colSpan: 11, className: "ministry-title", children: ministryTitle(t, report.filters.ministryPeriod) }) }),
+      /* @__PURE__ */ jsxs("tr", { className: "orange", children: [
         /* @__PURE__ */ jsx("td", { colSpan: 7, children: t[report.filters.ministryPeriod] || t.custom }),
         /* @__PURE__ */ jsxs("td", { colSpan: 4, children: [
           t.date,
@@ -105,12 +130,12 @@ function MinistryDocument({ report, language }) {
       ] }),
       /* @__PURE__ */ jsx("tr", { className: "orange", children: ["new", "renewal", "engineer", "phone"].map((k) => /* @__PURE__ */ jsx("th", { children: t[k] }, k)) })
     ] }),
-    /* @__PURE__ */ jsx("tbody", { className: "ministry-detail", children: Array.from({ length: Math.max(20, m.rows.length) }, (_, i) => {
+    /* @__PURE__ */ jsx("tbody", { className: "ministry-detail", children: Array.from({ length: m.rows.length }, (_, i) => {
       const r = m.rows[i];
-      return /* @__PURE__ */ jsx("tr", { children: r ? [r.number, r.vehicle, r.plate, r.plateIssue, r.sim, r.company, r.province, r.renewal ? "" : "\u221A", r.renewal ? "\u221A" : "", r.engineer, r.phone].map((v, j) => /* @__PURE__ */ jsx("td", { children: /* @__PURE__ */ jsx("bdi", { children: v }) }, j)) : Array.from({ length: 11 }, (_2, j) => /* @__PURE__ */ jsx("td", { children: "\xA0" }, j)) }, i);
+      return /* @__PURE__ */ jsx("tr", { children: r ? [r.number, ministryVehicle(r.vehicle, r.category), r.plate, ministryProvince(r.plateIssue), r.sim, r.company, r.province, r.renewal ? "" : "\u221A", r.renewal ? "\u221A" : "", r.engineer, r.phone].map((v, j) => /* @__PURE__ */ jsx("td", { children: /* @__PURE__ */ jsx("bdi", { children: v }) }, j)) : Array.from({ length: 11 }, (_2, j) => /* @__PURE__ */ jsx("td", { children: "\xA0" }, j)) }, i);
     }) }),
     /* @__PURE__ */ jsxs("tbody", { className: "ministry-summary", children: [
-      /* @__PURE__ */ jsxs("tr", { className: "orange", children: [
+      /* @__PURE__ */ jsxs("tr", { children: [
         /* @__PURE__ */ jsx("th", { colSpan: 2, children: t.vehicle }),
         /* @__PURE__ */ jsx("th", { children: t.new }),
         /* @__PURE__ */ jsx("th", { children: t.renewal }),
@@ -128,7 +153,7 @@ function MinistryDocument({ report, language }) {
         ] }) : i === 1 ? /* @__PURE__ */ jsxs(Fragment, { children: [
           /* @__PURE__ */ jsx("td", { colSpan: 2, children: m.representative }),
           /* @__PURE__ */ jsx("td", { colSpan: 4, children: /* @__PURE__ */ jsx("bdi", { children: m.phone }) })
-        ] }) : /* @__PURE__ */ jsx("td", { colSpan: 6, className: i === 3 ? "signature" : "", children: i === 2 ? t.signature : "" })
+        ] }) : /* @__PURE__ */ jsx("td", { colSpan: 6, children: i === 2 ? t.signature : "" })
       ] }, r.category)),
       /* @__PURE__ */ jsxs("tr", { children: [
         /* @__PURE__ */ jsx("th", { colSpan: 4, children: t.grandTotal }),

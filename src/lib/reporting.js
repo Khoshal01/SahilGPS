@@ -1,7 +1,7 @@
 import {branchCommission} from './branchCommission.js'
 import { buildMinistryReport } from './ministry.js'
 import { financeBalances } from '../features/finance/financeLedger.js'
-import { netAmount } from './contractFinance.js'
+import { moneyCents, netAmount } from './contractFinance.js'
 import { defaultExpenseCategory, validExpenseCategories } from './expenseCategories.js'
 export const reportKinds=['today','installations','ministry','salary','inventory','branch','company','expenses','income']
 export const localToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kabul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
@@ -32,12 +32,17 @@ export function buildReport(kind,filters,data) {
  const techName=id=>technicians.find(t=>t.id===id)?.full_name || '—'
  const companyId=c=>c.transportation_company_id || c.contract_data?.transportation_company_id
  const active=contracts.filter(c=>c.finance_active!==false)
+ const officeAmount=c=>{
+  const branch=branches.find(b=>b.id===c.branch_id)
+  const commission=c.payment_responsibility!=='company'&&branch?branchCommission(branch,c):0
+  return Math.max(moneyCents(netAmount(c))-moneyCents(commission),0)/100
+ }
  let installed=contracts.filter(isInstall).filter(c=>within(dateOf(c)))
  if(f.branchId)installed=installed.filter(c=>(c.branch_id || 'main')===f.branchId)
  if(f.term)installed=installed.filter(c=>months(c)===Number(f.term))
  if(kind==='company'){if(!companies.some(c=>c.id===f.companyId))throw new Error('invalid');installed=installed.filter(c=>companyId(c)===f.companyId)}
  if(kind==='branch'&&!branches.some(b=>b.id===f.branchId))throw new Error('invalid')
- const contractRows=items=>items.map(c=>({date:dateOf(c),contract:c.contract_number,plate:c.contract_data?.plate_number || '—',branchName:branchName(c.branch_id),technician:techName(c.technician_id),term:months(c),imei:c.contract_data?.imei || '',sim:c.contract_data?.sim_number || '',companyName:companies.find(x=>x.id===companyId(c))?.name || c.contract_data?.company_name || '',amountAfterDiscount:netAmount(c),discountAmount:Number(c.discount_amount || 0)})).sort((a,b)=>a.date.localeCompare(b.date))
+ const contractRows=items=>items.map(c=>({date:dateOf(c),contract:c.contract_number,plate:c.contract_data?.plate_number || '—',branchName:branchName(c.branch_id),technician:techName(c.technician_id),term:months(c),imei:c.contract_data?.imei || '',sim:c.contract_data?.sim_number || '',companyName:companies.find(x=>x.id===companyId(c))?.name || c.contract_data?.company_name || '',amountAfterCommission:officeAmount(c),discountAmount:Number(c.discount_amount || 0)})).sort((a,b)=>a.date.localeCompare(b.date))
  const installRows=contractRows(installed)
  const report={kind,filters:f,generatedAt:new Date().toISOString(),summary:[],notes:[],sections:[]}
  const section=(title,columns,rows)=>report.sections.push({title,columns,rows})
@@ -46,7 +51,7 @@ export function buildReport(kind,filters,data) {
  if(kind==='company')report.summary.push(['companyName',companies.find(c=>c.id===f.companyId).name])
  if(f.branchId)report.summary.push(['branchName',branchName(f.branchId==='main'?null:f.branchId)])
  const groups=new Map();for(const row of installRows){const group=groups.get(row.branchName)||{branchName:row.branchName,count:0,year:0,halfYear:0};group.count++;if(row.term===12)group.year++;if(row.term===6)group.halfYear++;groups.set(row.branchName,group)}
- section('byBranch',['branchName','count','year','halfYear'],[...groups.values()]);section('details',['date','contract','plate','branchName','technician','term','imei','sim','companyName','amountAfterDiscount','discountAmount'],installRows)
+ section('byBranch',['branchName','count','year','halfYear'],[...groups.values()]);section('details',['date','contract','plate','branchName','technician','term','imei','sim','companyName','amountAfterCommission','discountAmount'],installRows)
  if(kind==='branch'){
  const renewed=active.filter(c=>!isInstall(c)&&within(dateOf(c))&&c.branch_id===f.branchId&&(!f.term||months(c)===Number(f.term)))
  report.summary.push(['renewals',renewed.length],['renewalYear',renewed.filter(c=>months(c)===12).length],['renewalHalfYear',renewed.filter(c=>months(c)===6).length])
@@ -91,9 +96,21 @@ export function buildReport(kind,filters,data) {
  }).sort((a,b)=>a.date.localeCompare(b.date)||a.sourceDetail.localeCompare(b.sourceDetail))
  const byAccount=new Map()
  for(const row of rows){const group=byAccount.get(row.accountName)||{accountName:row.accountName,receiptCount:0,amount:0};group.receiptCount+=1;group.amount=Math.round((group.amount+row.amount)*100)/100;byAccount.set(row.accountName,group)}
- report.summary=[['totalIncome',sum(rows,'amount')],['contractIncome',sum(rows.filter(r=>r.source!=='@otherIncomeSource'),'amount')],['otherIncome',sum(rows.filter(r=>r.source==='@otherIncomeSource'),'amount')]]
+ const firstPaymentByContract=new Map()
+ for(const r of finance)if(r.record_type==='collection'&&r.contract_id&&r.record_date){
+  const first=firstPaymentByContract.get(r.contract_id)
+  if(!first||r.record_date<first)firstPaymentByContract.set(r.contract_id,r.record_date)
+ }
+ const paidContractIds=new Set([...firstPaymentByContract].filter(([,date])=>within(date)).map(([id])=>id))
+ const contractIncomeRows=contracts.filter(c=>paidContractIds.has(c.id)&&c.finance_active!==false).map(c=>{
+  return {date:firstPaymentByContract.get(c.id),contract:c.contract_number,plate:c.contract_data?.plate_number || '',branchName:c.branch_id?branchName(c.branch_id):'@mainOffice',amountAfterCommission:officeAmount(c),amountReceived:sum(finance.filter(r=>r.record_type==='collection'&&r.contract_id===c.id&&within(r.record_date)),'amount')}
+ }).sort((a,b)=>String(a.contract).localeCompare(String(b.contract)))
+ const contractIncome=sum(contractIncomeRows,'amountAfterCommission')
+ const otherIncome=sum(rows.filter(r=>r.source==='@otherIncomeSource'),'amount')
+ report.summary=[['totalIncome',Math.round((contractIncome+otherIncome)*100)/100],['contractIncome',contractIncome],['otherIncome',otherIncome],['actualReceived',sum(rows,'amount')]]
  report.notes.push('incomeNote')
  section('byAccount',['accountName','receiptCount','amount'],[...byAccount.values()])
+ section('contractIncomeDetails',['date','contract','plate','branchName','amountAfterCommission','amountReceived'],contractIncomeRows)
  section('details',['date','source','sourceDetail','plate','accountName','amount'],rows)
  }
  return report

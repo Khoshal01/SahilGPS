@@ -20,18 +20,43 @@ function solarDate(date) {
   const p = solarParts(date);
   return `${p.year}/${String(p.month).padStart(2, "0")}/${String(p.day).padStart(2, "0")}`;
 }
+var normalizeVehicleText = (value) => String(value || "").normalize("NFKC").replace(/[يى]/g, "\u06CC").replace(/ك/g, "\u06A9").replace(/[\u0640\u064b-\u065f\u0670\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/[\u200c\u200d]/g, " ").replace(/[۰-۹]/g, (c) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(c))).replace(/[٠-٩]/g, (c) => String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(c))).trim().toLowerCase();
+function vehicleCategory(value) {
+  const v = normalizeVehicleText(value);
+  if (/تکسی|تاکسی|taxi/.test(v)) return "taxi";
+  if (/شخصی|private/.test(v)) return "private";
+  if (/لاری|لارۍ|truck|lorry|باربری|اکتروز|اکتروس|actros|ترانگو|trago/.test(v) || v === "\u0644") return "truck";
+  if (/هایس|هايس|hiace/.test(v)) return "hiace";
+  if (/کاستر|کوسټر|coaster/.test(v)) return "coaster";
+  if (/(?:^|[^0-9])(?:580|404)(?:$|[^0-9])/.test(v)) return "bus";
+  if (/بس|bus/.test(v) || v === "\u0628") return "regularBus";
+  return "other";
+}
 function ministryTotals(rows) {
-  return ["bus", "truck", "coaster", "hiace", "other"].map((category) => ({ category, new: rows.filter((r) => r.category === category && !r.renewal).length, renewal: rows.filter((r) => r.category === category && r.renewal).length })).filter((r) => r.category !== "other" || r.new + r.renewal > 0);
+  const categoryOf = (r) => r.category === "regularBus" ? "other" : r.category;
+  return ["bus", "truck", "coaster", "hiace", "taxi", "private", "other"].map((category) => ({ category, new: rows.filter((r) => categoryOf(r) === category && !r.renewal).length, renewal: rows.filter((r) => categoryOf(r) === category && r.renewal).length })).filter((r) => !["taxi", "private", "other"].includes(r.category) || r.new + r.renewal > 0);
+}
+function ministryVehicle(value, category) {
+  const text = String(value || "").replace(/[۰-۹]/g, (c) => String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(c))).replace(/ي/g, "\u06CC").trim();
+  const resolved = category && category !== "other" ? category : vehicleCategory(text);
+  return { taxi: "\u062A\u06A9\u0633\u06CC", private: "\u0634\u062E\u0635\u06CC", hiace: "\u0644", coaster: "\u0628", bus: "\u0628", regularBus: "\u0628", truck: "\u0644" }[resolved] || text;
+}
+function ministryProvince(value) {
+  const text = String(value || "").replace(/ي/g, "\u06CC").replace(/ك/g, "\u06A9").replace(/[\u200c\u200d]/g, " ").trim();
+  const provinces = ["\u06A9\u0627\u0628\u0644", "\u0647\u0631\u0627\u062A", "\u0641\u0631\u0627\u0647", "\u0628\u0644\u062E", "\u0642\u0646\u062F\u0647\u0627\u0631", "\u06A9\u0646\u062F\u0647\u0627\u0631", "\u0646\u0646\u06AF\u0631\u0647\u0627\u0631", "\u0644\u063A\u0645\u0627\u0646", "\u06A9\u0646\u0631", "\u0646\u0648\u0631\u0633\u062A\u0627\u0646", "\u0628\u062F\u062E\u0634\u0627\u0646", "\u062A\u062E\u0627\u0631", "\u06A9\u0646\u062F\u0632", "\u0628\u063A\u0644\u0627\u0646", "\u0633\u0645\u0646\u06AF\u0627\u0646", "\u0633\u0631\u067E\u0644", "\u062C\u0648\u0632\u062C\u0627\u0646", "\u0641\u0627\u0631\u06CC\u0627\u0628", "\u0628\u0627\u062F\u063A\u06CC\u0633", "\u063A\u0648\u0631", "\u0628\u0627\u0645\u06CC\u0627\u0646", "\u062F\u0627\u06CC\u06A9\u0646\u062F\u06CC", "\u0627\u0631\u0632\u06AF\u0627\u0646", "\u0632\u0627\u0628\u0644", "\u063A\u0632\u0646\u06CC", "\u067E\u06A9\u062A\u06CC\u0627", "\u067E\u06A9\u062A\u06CC\u06A9\u0627", "\u062E\u0648\u0633\u062A", "\u0644\u0648\u06AF\u0631", "\u0648\u0631\u062F\u06A9", "\u067E\u0631\u0648\u0627\u0646", "\u06A9\u0627\u067E\u06CC\u0633\u0627", "\u067E\u0646\u062C\u0634\u06CC\u0631", "\u0646\u06CC\u0645\u0631\u0648\u0632", "\u0647\u0644\u0645\u0646\u062F"];
+  return provinces.find((p) => text.includes(p)) || text.replace(/^(?:[لپت]\s*[.،:\-]?\s+|ولایت\s+)/, "").replace(/[^\p{L}\s]/gu, "").trim();
 }
 
 // src/lib/ministryText.js
 var labels = {
+  taxi: ["Taxi", "\u062A\u06A9\u0633\u06CC", "\u067C\u06A9\u0633\u064A"],
+  private: ["Private car", "\u0634\u062E\u0635\u06CC", "\u0634\u062E\u0635\u064A"],
   edit: ["Edit report", "\u0648\u06CC\u0631\u0627\u06CC\u0634 \u06AF\u0632\u0627\u0631\u0634", "\u0631\u0627\u067E\u0648\u0631 \u0633\u0645 \u06A9\u0693\u0626"],
   update: ["Update report preview", "\u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u06AF\u0632\u0627\u0631\u0634", "\u062F \u0631\u0627\u067E\u0648\u0631 \u0645\u062E\u06A9\u062A\u0646\u0647 \u062A\u0627\u0632\u0647 \u06A9\u0693\u0626"],
   cancelEdit: ["Cancel changes", "\u0644\u063A\u0648 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A", "\u0628\u062F\u0644\u0648\u0646\u0648\u0646\u0647 \u0644\u063A\u0648\u0647 \u06A9\u0693\u0626"],
-  editHelp: ["Edit any column below, update the preview, then save the revised report. Original system records stay unchanged.", "\u0647\u0631 \u0633\u062A\u0648\u0646 \u0631\u0627 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06A9\u0646\u06CC\u062F\u060C \u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u0631\u0627 \u0628\u0647\u200C\u0631\u0648\u0632 \u06A9\u0631\u062F\u0647 \u0648 \u06AF\u0632\u0627\u0631\u0634 \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647 \u0631\u0627 \u0630\u062E\u06CC\u0631\u0647 \u06A9\u0646\u06CC\u062F. \u062B\u0628\u062A\u200C\u0647\u0627\u06CC \u0627\u0635\u0644\u06CC \u0633\u06CC\u0633\u062A\u0645 \u062A\u063A\u06CC\u06CC\u0631 \u0646\u0645\u06CC\u200C\u06A9\u0646\u0646\u062F.", "\u0644\u0627\u0646\u062F\u06D0 \u0647\u0631 \u0633\u062A\u0648\u0646 \u0633\u0645 \u06A9\u0693\u0626\u060C \u0645\u062E\u06A9\u062A\u0646\u0647 \u062A\u0627\u0632\u0647 \u0627\u0648 \u0633\u0645 \u0634\u0648\u06CC \u0631\u0627\u067E\u0648\u0631 \u062E\u0648\u0646\u062F\u064A \u06A9\u0693\u0626. \u062F \u0633\u06CC\u0633\u062A\u0645 \u0627\u0635\u0644\u064A \u062B\u0628\u062A\u0648\u0646\u0647 \u0646\u0647 \u0628\u062F\u0644\u06D0\u0696\u064A."],
-  invalidRows: ["Row numbers must be unique positive whole numbers.", "\u0634\u0645\u0627\u0631\u0647 \u0633\u0637\u0631\u0647\u0627 \u0628\u0627\u06CC\u062F \u0627\u0639\u062F\u0627\u062F \u0635\u062D\u06CC\u062D \u0645\u062B\u0628\u062A \u0648 \u063A\u06CC\u0631\u062A\u06A9\u0631\u0627\u0631\u06CC \u0628\u0627\u0634\u0646\u062F.", "\u062F \u0642\u0637\u0627\u0631 \u0634\u0645\u06D0\u0631\u06D0 \u0628\u0627\u06CC\u062F \u0645\u062B\u0628\u062A\u06D0 \u0628\u0634\u067E\u0693\u06D0 \u0627\u0648 \u0628\u06D0\u200C\u062A\u06A9\u0631\u0627\u0631\u0647 \u0648\u064A."],
-  revision: ["Revised report", "\u06AF\u0632\u0627\u0631\u0634 \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647", "\u0633\u0645 \u0634\u0648\u06CC \u0631\u0627\u067E\u0648\u0631"],
+  editHelp: ["Edit any column below, update the preview, then save the revised report. Original system records stay unchanged.", "\u0647\u0631 \u0633\u062A\u0648\u0646 \u0631\u0627 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u06A9\u0646\u06CC\u062F\u060C \u067E\u06CC\u0634\u200C\u0646\u0645\u0627\u06CC\u0634 \u0631\u0627 \u0628\u0647\u200C\u0631\u0648\u0632 \u06A9\u0631\u062F\u0647 \u0648 \u06AF\u0632\u0627\u0631\u0634 \u0627\u0635\u0644\u0627\u062D\u200C\u0634\u062F\u0647 \u0631\u0627 \u0630\u062E\u06CC\u0631\u0647 \u06A9\u0646\u06CC\u062F. \u062B\u0628\u062A\u200C\u0647\u0627\u06CC \u0627\u0635\u0644\u06CC \u0633\u06CC\u0633\u062A\u0645 \u062A\u063A\u06CC\u06CC\u0631 \u0646\u0645\u06CC\u200C\u06A9\u0646\u0646\u062F.", "\u0644\u0627\u0646\u062F\u06D0 \u0647\u0631 \u0633\u062A\u0648\u0646 \u0633\u0645 \u06A9\u0693\u0626\u060C \u0645\u062E\u06A9\u062A\u0646\u0647 \u062A\u0627\u0632\u0647 \u06A9\u0693\u0626 \u0627\u0648 \u0631\u0627\u067E\u0648\u0631 \u062E\u0648\u0646\u062F\u064A \u06A9\u0693\u0626. \u0627\u0635\u0644\u064A \u062B\u0628\u062A\u0648\u0646\u0647 \u0646\u0647 \u0628\u062F\u0644\u06D0\u0696\u064A."],
+  invalidRows: ["Row numbers must be unique positive whole numbers.", "\u0634\u0645\u0627\u0631\u0647 \u0633\u0637\u0631\u0647\u0627 \u0628\u0627\u06CC\u062F \u0627\u0639\u062F\u0627\u062F \u0635\u062D\u06CC\u062D \u0645\u062B\u0628\u062A \u0648 \u06CC\u06A9\u062A\u0627 \u0628\u0627\u0634\u0646\u062F.", "\u062F \u0642\u0637\u0627\u0631 \u0634\u0645\u06D0\u0631\u06D0 \u0628\u0627\u06CC\u062F \u0645\u062B\u0628\u062A\u06D0 \u0627\u0648 \u0628\u06D0 \u0633\u0627\u0631\u064A \u0628\u0634\u067E\u0693\u06D0 \u0634\u0645\u06D0\u0631\u06D0 \u0648\u064A."],
+  noMatchingRecords: ["No installations match this branch and date range. Check the selected dates and branch.", "\u0647\u06CC\u0686 \u0646\u0635\u0628\u06CC \u0628\u0627 \u0627\u06CC\u0646 \u0646\u0645\u0627\u06CC\u0646\u062F\u06AF\u06CC \u0648 \u0645\u062D\u062F\u0648\u062F\u0647 \u062A\u0627\u0631\u06CC\u062E \u0645\u0637\u0627\u0628\u0642\u062A \u0646\u062F\u0627\u0631\u062F. \u062A\u0627\u0631\u06CC\u062E \u0648 \u0646\u0645\u0627\u06CC\u0646\u062F\u06AF\u06CC \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.", "\u062F \u062F\u06D0 \u0685\u0627\u0646\u06AB\u06D0 \u0627\u0648 \u0646\u06D0\u067C\u0648 \u0644\u067E\u0627\u0631\u0647 \u0646\u0635\u0628\u0648\u0646\u0647 \u0646\u0634\u062A\u0647. \u067C\u0627\u06A9\u0644 \u0634\u0648\u06D0 \u0646\u06D0\u067C\u06D0 \u0627\u0648 \u0685\u0627\u0646\u06AB\u0647 \u0648\u06AB\u0648\u0631\u0626."],
   ministry: ["Ministry reports", "\u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627\u06CC \u0648\u0632\u0627\u0631\u062A", "\u062F \u0648\u0632\u0627\u0631\u062A \u0631\u0627\u067E\u0648\u0631\u0648\u0646\u0647"],
   period: ["Reporting period", "\u062F\u0648\u0631\u0647 \u06AF\u0632\u0627\u0631\u0634", "\u062F \u0631\u0627\u067E\u0648\u0631 \u0645\u0648\u062F\u0647"],
   weekly: ["Weekly", "\u0647\u0641\u062A\u06AF\u06CC", "\u0627\u0648\u0648\u0646\u06CC\u0632"],
@@ -78,12 +103,12 @@ var ministryTitle = (t, period) => t[{ weekly: "titleWeekly", monthly: "titleMon
 
 // src/lib/ministryExcel.js
 async function createMinistryWorkbook(report, language, logoBuffer) {
-  const { default: ExcelJS } = await import("exceljs"), wb = new ExcelJS.Workbook(), t = ministryText(language), m = report.ministry, totals = ministryTotals(m.rows), extraCategory = totals.some((r) => r.category === "other") ? 1 : 0;
+  const { default: ExcelJS } = await import("exceljs"), wb = new ExcelJS.Workbook(), t = ministryText(language), m = report.ministry, totals = ministryTotals(m.rows), extraCategory = totals.length - 4;
   const sheet = wb.addWorksheet("Ministry", { views: [{ rightToLeft: language !== "en", showGridLines: false }], pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "1:5", margins: { left: 0.2, right: 0.2, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 } } });
   ministryLayout_default.widths.forEach((width, i) => {
     sheet.getColumn(i + 1).width = width;
   });
-  const dataCount = Math.max(20, m.rows.length), delta = dataCount - 20;
+  const dataCount = m.rows.length, delta = dataCount - 20;
   const targetRow = (r) => r <= 25 ? r : r + delta + (r >= 31 ? extraCategory : 0);
   for (let r = 1; r <= 37; r++) {
     if (r >= 6 && r <= 25) continue;
@@ -110,7 +135,7 @@ async function createMinistryWorkbook(report, language, logoBuffer) {
   sheet.getRow(3).height = 28;
   for (const [cell, key] of Object.entries({ A4: "number", B4: "vehicle", C4: "plate", D4: "plateIssue", E4: "sim", F4: "company", G4: "province", H4: "contractType", J4: "engineerGroup", H5: "new", I5: "renewal", J5: "engineer", K5: "phone" })) set(cell, t[key]);
   m.rows.forEach((row, i) => {
-    const values = [row.number, row.vehicle, row.plate, row.plateIssue, row.sim, row.company, row.province, row.renewal ? "" : "\u221A", row.renewal ? "\u221A" : "", row.engineer, row.phone];
+    const values = [row.number, ministryVehicle(row.vehicle, row.category), row.plate, ministryProvince(row.plateIssue), row.sim, row.company, row.province, row.renewal ? "" : "\u221A", row.renewal ? "\u221A" : "", row.engineer, row.phone];
     values.forEach((v, j) => {
       const cell = sheet.getCell(i + 6, j + 1);
       cell.value = v;
@@ -127,7 +152,8 @@ async function createMinistryWorkbook(report, language, logoBuffer) {
   set("F" + (footer + 3), t.signature);
   totals.forEach((r, i) => {
     const row = footer + i + 1;
-    if (i === 4) {
+    if (i >= 4) {
+      sheet.getRow(row).height = ministryLayout_default.rows[30].height;
       sheet.mergeCells(`A${row}:B${row}`);
       for (let c = 1; c <= 11; c++) sheet.getCell(row, c).style = structuredClone(sheet.getCell(row - 1, c).style);
       sheet.mergeCells(`F${row}:K${row}`);

@@ -6,11 +6,32 @@ import { useEffect, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Plus, Printer, FileText, X } from "lucide-react";
 
+// src/lib/recoveryState.js
+function readRecoveryState(location) {
+  const query = new URLSearchParams(location.search), hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const error = hash.get("error_description") || query.get("error_description") || hash.get("error") || query.get("error") || "";
+  return { active: query.get("auth") === "recovery" || query.get("type") === "recovery" || hash.get("type") === "recovery" || Boolean(error), error };
+}
+function markRecoveryUrl(location, history) {
+  const url = new URL(location.href);
+  url.searchParams.set("auth", "recovery");
+  history.replaceState({}, "", url.pathname + url.search + url.hash);
+}
+
 // src/lib/supabase.js
 import { createClient } from "@supabase/supabase-js";
+var recoveryState = typeof window === "undefined" ? { active: false, error: "" } : readRecoveryState(window.location);
+if (recoveryState.active && typeof window !== "undefined") markRecoveryUrl(window.location, window.history);
 var supabaseUrl = define_import_meta_env_default.VITE_SUPABASE_URL;
 var supabasePublishableKey = define_import_meta_env_default.VITE_SUPABASE_PUBLISHABLE_KEY;
 var supabase = supabaseUrl && supabasePublishableKey ? createClient(supabaseUrl, supabasePublishableKey) : null;
+if (supabase) supabase.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    recoveryState.active = true;
+    recoveryState.error = "";
+    if (typeof window !== "undefined") markRecoveryUrl(window.location, window.history);
+  }
+});
 
 // src/lib/allRows.js
 async function allRows(query) {
@@ -34,7 +55,7 @@ function stockBalances(stock, assignments, sales = []) {
   const map = /* @__PURE__ */ new Map();
   for (const row of stock) {
     const key = stockKey(row), old = map.get(key);
-    map.set(key, { ...row, quantity: Number(row.quantity) + (old?.quantity || 0), assigned: 0, sold: 0 });
+    map.set(key, { ...row, quantity: row.kind === "device" ? 1 : Number(row.quantity) + (old?.quantity || 0), recordedQuantity: Number(row.quantity) + (old?.recordedQuantity || 0), assigned: 0, sold: 0 });
   }
   for (const row of assignments) {
     const key = stockKey(row);
@@ -197,7 +218,7 @@ function SalesPage({ t }) {
     e.preventDefault();
     if (lock.current) return;
     if (!selected || Number(form.quantity) > selected.available) return setError(s.insufficient);
-    if (!Number.isSafeInteger(Number(form.quantity)) || Number(form.quantity) < 1 || !Number.isFinite(Number(form.unit_price)) || Number(form.unit_price) < 0) return setError(s.invalid);
+    if (!Number.isSafeInteger(Number(form.quantity)) || Number(form.quantity) !== 1 || !Number.isFinite(Number(form.unit_price)) || Number(form.unit_price) < 0) return setError(s.invalid);
     lock.current = true;
     setBusy(true);
     setError("");
@@ -256,7 +277,7 @@ function SalesPage({ t }) {
         ] }),
         ["quantity", "unit_price"].map((k) => /* @__PURE__ */ jsxs("label", { className: "text-sm font-semibold", children: [
           s[k],
-          /* @__PURE__ */ jsx("input", { required: true, type: "number", className: "input mt-2 px-3", min: k === "quantity" ? 1 : 0, max: k === "quantity" ? selected?.available : void 0, step: k === "quantity" ? 1 : 0.01, value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) })
+          /* @__PURE__ */ jsx("input", { required: true, type: "number", className: "input mt-2 px-3", min: k === "quantity" ? 1 : 0, readOnly: k === "quantity", max: k === "quantity" ? 1 : void 0, step: k === "quantity" ? 1 : 0.01, value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) })
         ] }, k))
       ] }),
       /* @__PURE__ */ jsxs("p", { className: "my-5 rounded-xl bg-orange-50 p-4 text-xl font-bold", children: [

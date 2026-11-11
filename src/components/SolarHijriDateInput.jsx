@@ -1,3 +1,4 @@
+import React from 'react'
 import { afghanMonths, isoFromSolarDate, localizeDigits, solarDateFromIso, solarMonthLength } from '../lib/solarHijri'
 
 const yearsFor = date => {

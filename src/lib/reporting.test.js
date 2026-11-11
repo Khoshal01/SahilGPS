@@ -41,6 +41,16 @@ test('income report excludes unpaid contracts and applies each branch and term c
  assert.equal(metric(report,'contractIncome'),10250)
  assert.deepEqual(report.sections[1].rows.map(r=>[r.contract,r.amountAfterCommission]),[['a',5200],['b',5050]])
 })
+test('company-paid contract with an assigned branch subtracts its commission in income and installation reports',()=>{
+ const c=contract('company','2026-09-06',{payment_responsibility:'company',discount_amount:100})
+ const data={contracts:[c],branches:[{id:'b',branch_name:'Kabul',install_one_year_amount:200}],finance:[{record_type:'collection',contract_id:c.id,record_date:'2026-09-07',amount:1000}]}
+ const income=buildReport('income',filters,data)
+ const installations=buildReport('installations',filters,data)
+ assert.equal(income.sections.find(s=>s.title==='contractIncomeDetails').rows[0].amountAfterCommission,5100)
+ assert.equal(metric(income,'contractIncome'),5100)
+ assert.equal(income.sections.find(s=>s.title==='details').rows[0].amount,1000)
+ assert.equal(installations.sections.find(s=>s.title==='details').rows[0].amountAfterCommission,5100)
+})
 test('paid contract value is counted only in the period of its first payment',()=>{
  const finance=[{record_type:'collection',contract_id:'a',record_date:'2026-08-31',amount:100},{record_type:'collection',contract_id:'a',record_date:'2026-09-06',amount:200}]
  const report=buildReport('income',filters,{...base,finance})

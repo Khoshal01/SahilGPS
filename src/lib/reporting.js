@@ -34,7 +34,7 @@ export function buildReport(kind,filters,data) {
  const active=contracts.filter(c=>c.finance_active!==false)
  const officeAmount=c=>{
   const branch=branches.find(b=>b.id===c.branch_id)
-  const commission=c.payment_responsibility!=='company'&&branch?branchCommission(branch,c):0
+  const commission=branch?branchCommission(branch,c):0
   return Math.max(moneyCents(netAmount(c))-moneyCents(commission),0)/100
  }
  let installed=contracts.filter(isInstall).filter(c=>within(dateOf(c)))

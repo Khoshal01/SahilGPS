@@ -99,6 +99,27 @@ test('branch reports include unpaid renewals separately with date, branch and te
  const none=buildReport('branch',{...filters,branchId:'b'},{...base,contracts:[]});assert.equal(metric(none,'renewals'),0);
 })
 
+test('branch contract total includes installations and renewals after their own discount and commission',()=>{
+ const branches=[{id:'b',branch_name:'Kabul',install_one_year_amount:200,install_six_month_amount:150,update_one_year_amount:300,update_six_month_amount:100},{id:'other',branch_name:'Farah',install_one_year_amount:400}]
+ const contracts=[
+  contract('install','2026-09-05',{discount_amount:250}),
+  contract('six','2026-09-06',{contract_term_months:6,payment_responsibility:'company'}),
+  contract('renew','2026-09-07',{contract_operation:'update',discount_amount:50}),
+  contract('other','2026-09-07',{branch_id:'other'}),
+  contract('old','2026-09-07',{finance_active:false}),
+  contract('outside','2026-09-11')
+ ]
+ for(const mode of ['installations','finance']){
+  const report=buildReport('branch',{...filters,branchId:'b',mode},{branches,contracts})
+  assert.equal(metric(report,'branchContractTotal'),15250)
+  assert.equal(metric(report,'count'),2)
+  assert.equal(metric(report,'renewals'),1)
+ }
+ assert.equal(metric(buildReport('branch',{...filters,branchId:'b',term:'6'},{branches,contracts}),'branchContractTotal'),5250)
+ assert.equal(metric(buildReport('branch',{...filters,branchId:'b',start:'2026-09-07',end:'2026-09-07'},{branches,contracts}),'branchContractTotal'),5050)
+ assert.equal(metric(buildReport('branch',{...filters,branchId:'b'},{branches,contracts:[]}),'branchContractTotal'),0)
+})
+
 test('renewal counts, detail duration and filters use the months entered in the contract',()=>{
  const contracts=[contract('six','2026-09-06',{contract_operation:'update',contract_term_months:12,contract_data:{service_months:'6'}}),contract('year','2026-09-07',{contract_operation:'update',contract_term_months:null,contract_data:{service_months:'۱۲'}})];
  const data={...base,contracts};const r=buildReport('branch',{...filters,branchId:'b'},data);

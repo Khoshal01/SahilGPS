@@ -54,8 +54,10 @@ export function buildReport(kind,filters,data) {
  section('byBranch',['branchName','count','year','halfYear'],[...groups.values()]);section('details',['date','contract','plate','branchName','technician','term','imei','sim','companyName','amountAfterCommission','discountAmount'],installRows)
  if(kind==='branch'){
  const renewed=active.filter(c=>!isInstall(c)&&within(dateOf(c))&&c.branch_id===f.branchId&&(!f.term||months(c)===Number(f.term)))
+ const renewalRows=contractRows(renewed)
  report.summary.push(['renewals',renewed.length],['renewalYear',renewed.filter(c=>months(c)===12).length],['renewalHalfYear',renewed.filter(c=>months(c)===6).length])
- section('renewalDetails',['date','contract','plate','branchName','technician','term','imei','sim','companyName'],contractRows(renewed))
+ report.summary.push(['branchContractTotal',sum([...installRows,...renewalRows],'amountAfterCommission')])
+ section('renewalDetails',['date','contract','plate','branchName','technician','term','imei','sim','companyName'],renewalRows)
  }
  if(kind==='ministry')report.notes.push('ministryNote')
  }

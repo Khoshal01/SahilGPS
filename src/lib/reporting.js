@@ -47,17 +47,22 @@ export function buildReport(kind,filters,data) {
  const report={kind,filters:f,generatedAt:new Date().toISOString(),summary:[],notes:[],sections:[]}
  const section=(title,columns,rows)=>report.sections.push({title,columns,rows})
  if(['today','installations','ministry','company','branch'].includes(kind)){
- report.summary.push(['count',installed.length],['year',installed.filter(c=>months(c)===12).length],['halfYear',installed.filter(c=>months(c)===6).length]);report.notes.push(kind==='branch'?'branchContractsNote':'installationNote')
+ report.summary.push(['count',installed.length],['year',installed.filter(c=>months(c)===12).length],['halfYear',installed.filter(c=>months(c)===6).length]);report.notes.push(['today','branch','installations'].includes(kind)?'branchContractsNote':'installationNote')
  if(kind==='company')report.summary.push(['companyName',companies.find(c=>c.id===f.companyId).name])
  if(f.branchId)report.summary.push(['branchName',branchName(f.branchId==='main'?null:f.branchId)])
  const groups=new Map();for(const row of installRows){const group=groups.get(row.branchName)||{branchName:row.branchName,count:0,year:0,halfYear:0};group.count++;if(row.term===12)group.year++;if(row.term===6)group.halfYear++;groups.set(row.branchName,group)}
  section('byBranch',['branchName','count','year','halfYear'],[...groups.values()]);section('details',['date','contract','plate','branchName','technician','term','imei','sim','companyName','amountAfterCommission','discountAmount'],installRows)
- if(kind==='branch'){
- const renewed=active.filter(c=>!isInstall(c)&&within(dateOf(c))&&c.branch_id===f.branchId&&(!f.term||months(c)===Number(f.term)))
+ if(['today','branch','installations'].includes(kind)){
+ const renewed=active.filter(c=>!isInstall(c)&&within(dateOf(c))&&(!f.branchId||(c.branch_id||'main')===f.branchId)&&(!f.term||months(c)===Number(f.term)))
  const renewalRows=contractRows(renewed)
  report.summary.push(['renewals',renewed.length],['renewalYear',renewed.filter(c=>months(c)===12).length],['renewalHalfYear',renewed.filter(c=>months(c)===6).length])
- report.summary.push(['branchContractTotal',sum([...installRows,...renewalRows],'amountAfterCommission')])
- section('renewalDetails',['date','contract','plate','branchName','technician','term','imei','sim','companyName'],renewalRows)
+ if(kind==='branch')report.summary.push(['branchContractTotal',sum([...installRows,...renewalRows],'amountAfterCommission')])
+ if(['today','installations'].includes(kind)){
+ const renewalGroups=new Map()
+ for(const row of renewalRows){const group=renewalGroups.get(row.branchName)||{branchName:row.branchName,renewals:0,renewalYear:0,renewalHalfYear:0};group.renewals++;if(row.term===12)group.renewalYear++;if(row.term===6)group.renewalHalfYear++;renewalGroups.set(row.branchName,group)}
+ section('renewalsByBranch',['branchName','renewals','renewalYear','renewalHalfYear'],[...renewalGroups.values()])
+ }
+ section('renewalDetails',kind==='branch'?['date','contract','plate','branchName','technician','term','imei','sim','companyName']:['date','contract','plate','branchName','technician','term','imei','sim','companyName','amountAfterCommission','discountAmount'],renewalRows)
  }
  if(kind==='ministry')report.notes.push('ministryNote')
  }

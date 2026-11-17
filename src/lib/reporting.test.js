@@ -6,6 +6,28 @@ const contract=(id,date,extra={})=>({id,starts_on:date,contract_number:id,contra
 const base={branches:[{id:'b',branch_name:'Kabul',install_one_year_percentage:10}],technicians:[],contracts:[contract('a','2026-09-05'),contract('z','2026-09-10',{contract_term_months:6}),contract('outside','2026-09-11'),contract('renew','2026-09-06',{contract_operation:'update'}),contract('old','2026-09-06',{finance_active:false})]}
 const metric=(report,key)=>report.summary.find(r=>r[0]===key)?.[1]
 test('inclusive installation ranges, terms, branches and renewal exclusion',()=>{const r=buildReport('installations',filters,base);assert.equal(metric(r,'count'),2);assert.equal(metric(r,'year'),1);assert.equal(metric(r,'halfYear'),1);assert.equal(r.sections[0].rows[0].count,2);assert.equal(metric(buildReport('installations',{...filters,term:'6'},base),'count'),1);assert.equal(metric(buildReport('installations',{...filters,branchId:'main'},base),'count'),0)})
+test('total installation report lists extensions separately across branches with the same filters',()=>{
+ const branches=[{id:'b',branch_name:'Kabul',update_six_month_amount:100},{id:'farah',branch_name:'Farah',update_one_year_amount:200}]
+ const contracts=[
+  contract('install','2026-09-05'),
+  contract('kabulRenew','2026-09-06',{contract_operation:'update',contract_term_months:6,discount_amount:50}),
+  contract('farahRenew','2026-09-07',{branch_id:'farah',contract_data:{contract_type:'extension',total_amount_number:'5400',plate_number:'F-1'}}),
+  contract('mainRenew','2026-09-08',{branch_id:null,contract_operation:'update',contract_term_months:6}),
+  contract('oldRenew','2026-09-08',{contract_operation:'update',finance_active:false}),
+  contract('outsideRenew','2026-09-11',{contract_operation:'update'})
+ ]
+ const data={branches,contracts}
+ const report=buildReport('installations',filters,data)
+ assert.equal(metric(report,'count'),1);assert.equal(metric(report,'renewals'),3);assert.equal(metric(report,'renewalYear'),1);assert.equal(metric(report,'renewalHalfYear'),2)
+ assert.deepEqual(report.sections.find(s=>s.title==='renewalDetails').rows.map(r=>[r.contract,r.amountAfterCommission,r.discountAmount]),[['kabulRenew',5250,50],['farahRenew',5200,0],['mainRenew',5400,0]])
+ assert.deepEqual(report.sections.find(s=>s.title==='renewalsByBranch').rows.map(r=>[r.branchName,r.renewals]),[['Kabul',1],['Farah',1],['@mainOffice',1]])
+ assert.ok(report.notes.includes('branchContractsNote'))
+ assert.equal(metric(buildReport('installations',{...filters,branchId:'b'},data),'renewals'),1)
+ assert.equal(metric(buildReport('installations',{...filters,branchId:'main'},data),'renewals'),1)
+ assert.equal(metric(buildReport('installations',{...filters,term:'6'},data),'renewals'),2)
+ assert.equal(metric(buildReport('installations',{...filters,start:'2026-09-07',end:'2026-09-07'},data),'renewals'),1)
+})
+
 test('installation details show the amount after discount and branch commission for its plate',()=>{
  const discounted=contract('discounted','2026-09-07',{discount_amount:250,contract_data:{total_amount_number:'5,400',plate_number:'83578'}})
  const report=buildReport('installations',filters,{...base,branches:[{id:'b',branch_name:'Kabul',install_one_year_amount:200}],contracts:[discounted]})
@@ -59,6 +81,26 @@ test('paid contract value is counted only in the period of its first payment',()
  assert.equal(report.sections[1].rows.length,0)
 })
 test('today uses Kabul calendar date',()=>{const r=buildReport('today',filters,{...base,contracts:[contract('today',localToday())]});assert.equal(metric(r,'count'),1);assert.equal(r.filters.start,localToday())})
+test('today report includes extensions with the same details and filters as total installations',()=>{
+ const today=localToday()
+ const branches=[{id:'b',branch_name:'Kabul',update_six_month_amount:100},{id:'farah',branch_name:'Farah',update_one_year_amount:200}]
+ const contracts=[
+  contract('new',today),
+  contract('renew',today,{contract_operation:'update',contract_term_months:6,discount_amount:50}),
+  contract('farahRenew',today,{branch_id:'farah',contract_operation:'update'}),
+  contract('oldRenew','2020-01-01',{contract_operation:'update'}),
+  contract('superseded',today,{contract_operation:'update',finance_active:false})
+ ]
+ const data={branches,contracts}
+ const report=buildReport('today',{allTime:true,start:'2020-01-01',end:'2020-01-01'},data)
+ assert.equal(report.filters.start,today);assert.equal(report.filters.end,today)
+ assert.equal(metric(report,'count'),1);assert.equal(metric(report,'renewals'),2);assert.equal(metric(report,'renewalYear'),1);assert.equal(metric(report,'renewalHalfYear'),1)
+ assert.deepEqual(report.sections.find(s=>s.title==='renewalDetails').rows.map(r=>[r.contract,r.amountAfterCommission,r.discountAmount]),[['renew',5250,50],['farahRenew',5200,0]])
+ assert.deepEqual(report.sections.find(s=>s.title==='renewalsByBranch').rows.map(r=>[r.branchName,r.renewals]),[['Kabul',1],['Farah',1]])
+ assert.ok(report.notes.includes('branchContractsNote'))
+ assert.equal(metric(buildReport('today',{...filters,branchId:'b'},data),'renewals'),1)
+ assert.equal(metric(buildReport('today',{...filters,term:'6'},data),'renewals'),1)
+})
 test('salary selected month and all payment history',()=>{const r=buildReport('salary',{...filters,employeeId:'e'},{employees:[{id:'e',full_name:'Name',salary:10000}],finance:[{record_type:'salary',employee_id:'e',record_date:'2026-08-01',amount:10000},{record_type:'salary',employee_id:'e',record_date:'2026-09-05',amount:4000}]});assert.equal(metric(r,'remaining'),6000);assert.equal(metric(r,'totalPaid'),14000);assert.equal(r.sections[0].rows.length,2)})
 test('branch closing balance includes earlier debts after commission and excludes company debt',()=>{const contracts=[contract('prior','2026-08-01'),contract('now','2026-09-06'),contract('company','2026-09-06',{payment_responsibility:'company'})];const finance=[{record_type:'collection',contract_id:'prior',amount:1000,record_date:'2026-09-06'}];const r=buildReport('branch',{...filters,branchId:'b',mode:'finance'},{...base,contracts,finance});assert.equal(metric(r,'received'),1000);assert.equal(metric(r,'closing'),8720);assert.equal(metric(r,'count'),2)})
 test('inventory includes stock, branch, technician and sale movements in range',()=>{const r=buildReport('inventory',filters,{branches:base.branches,stock:[{kind:'device',quantity:10,received_on:'2026-09-05'}],bd:[{branch_id:'b',quantity:2,assigned_on:'2026-09-06'}],ts:[{technician_id:'t',quantity:3,assigned_on:'2026-09-10'}],technicians:[{id:'t',full_name:'Tech'}],sales:[{sale_date:'2026-09-11',quantity:1}]});assert.equal(metric(r,'devicesAdded'),10);assert.equal(metric(r,'devicesAssigned'),2);assert.equal(metric(r,'simsAssigned'),3);assert.equal(r.sections[0].rows.length,3)})

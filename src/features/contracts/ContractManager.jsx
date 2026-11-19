@@ -15,7 +15,7 @@ import { supabase } from '../../lib/supabase';
 import { formatSolarHijri } from '../../lib/solarHijri';
 
 const blank = () => ({ contract_number: '', language: 'fa', starts_on: new Date().toISOString().slice(0, 10), expires_on: '', contract_type: 'new', contract_data: Object.fromEntries(Object.keys(INITIAL_CONTRACT.contract_data).map(key => [key, ''])) });
-export default function ContractManager({ language = 'en' }) {
+export default function ContractManager({ language = 'en', initialRenewalContractId = null }) {
   const ui = contractUi(language);
   const editorRef = useRef(null);
   const [payments, setPayments] = useState([]);
@@ -27,6 +27,7 @@ export default function ContractManager({ language = 'en' }) {
   const [contract, setContract] = useState(blank), [mode, setMode] = useState('new'), [parent, setParent] = useState(null);
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(false), [notice, setNotice] = useState('');
   const lock = useRef(false);
+  const handledRenewalId = useRef(null);
   const refresh = async () => {
     setLoading(true); setNotice('');
     try { setRecords(await listContracts()); if (supabase) { const { data, error } = await allRows(supabase.from('finance_records').select('*').eq('record_type', 'collection')); if (error) throw error; setPayments(data || []); } } catch (error) { setNotice(ui(error.message)); }
@@ -61,6 +62,13 @@ export default function ContractManager({ language = 'en' }) {
       contract_data: { ...blank().contract_data, ...record.contract_data },
     });
   };
+  useEffect(() => {
+    if (loading || !initialRenewalContractId || handledRenewalId.current === initialRenewalContractId) return;
+    handledRenewalId.current = initialRenewalContractId;
+    const target = records.find(record => record.id === initialRenewalContractId && record.finance_active !== false);
+    if (target) open(target, 'renewal');
+    else setNotice(ui('Contract not found. Refresh and try again.'));
+  }, [loading, records, initialRenewalContractId]);
   const save = async () => {
     if (lock.current) return;
     lock.current = true; setSaving(true); setNotice('');

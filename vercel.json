@@ -25,5 +25,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/scan/:path*",
+      "destination": "/index.html"
+    }
   ]
 }

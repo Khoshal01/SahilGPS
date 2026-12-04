@@ -5,7 +5,7 @@ import { generateQrNumbers, publicQrUrl, qrInventory } from '../../lib/qrCodes'
 
 export default function useQrInventory() {
   const request = useRef(0)
-  const [records, setRecords] = useState({ codes: [], assignments: [], technicians: [] })
+  const [records, setRecords] = useState({ codes: [], assignments: [], technicians: [], contracts: [] })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const load = useCallback(async () => {
@@ -14,11 +14,11 @@ export default function useQrInventory() {
     setError(null)
     try {
       if (!supabase) throw new Error('Connect Supabase to manage QR codes.')
-      const results = await Promise.all(['qr_codes', 'technician_qr_assignments', 'technicians'].map(table => allRows(supabase.from(table).select('*'))))
+      const results = await Promise.all(['qr_codes', 'technician_qr_assignments', 'technicians', 'contracts'].map(table => allRows(supabase.from(table).select(table === 'contracts' ? 'id,contract_number,qr_code_id,starts_on,finance_active' : '*'))))
       const failed = results.find(result => result.error)
       if (failed) throw failed.error
       if (current !== request.current) return
-      setRecords({ codes: results[0].data, assignments: results[1].data, technicians: results[2].data })
+      setRecords({ codes: results[0].data, assignments: results[1].data, technicians: results[2].data, contracts: results[3].data })
     } catch (failure) { if (current === request.current) setError(failure) }
     finally { if (current === request.current) setLoading(false) }
   }, [])
@@ -27,13 +27,13 @@ export default function useQrInventory() {
     window.addEventListener('focus', load)
     return () => { request.current++; window.removeEventListener('focus', load) }
   }, [load])
-  const codes = useMemo(() => qrInventory(records.codes, records.assignments, records.technicians).sort((a, b) => b.created_at.localeCompare(a.created_at) || a.number.localeCompare(b.number)), [records])
-  const available = useMemo(() => codes.filter(code => !code.assignment), [codes])
+  const codes = useMemo(() => qrInventory(records.codes, records.assignments, records.technicians, records.contracts).sort((a, b) => b.created_at.localeCompare(a.created_at) || a.number.localeCompare(b.number)), [records])
+  const available = useMemo(() => codes.filter(code => !code.assignment && !code.contract), [codes])
 
   async function generate(count) {
     // The unique database constraint is authoritative across concurrent sessions.
     for (let attempt = 0; attempt < 3; attempt++) {
-      const rows = generateQrNumbers(records.codes.map(code => code.number), count).map(number => ({ number, url: publicQrUrl(window.location.origin, number) }))
+      const rows = generateQrNumbers(records.codes.map(code => code.number), count).map(number => ({ number, url: publicQrUrl(number) }))
       const { data, error } = await supabase.from('qr_codes').insert(rows).select('*')
       if (error?.code === '23505') continue
       if (error) throw error

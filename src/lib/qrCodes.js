@@ -1,8 +1,9 @@
+export const QR_PUBLIC_ORIGIN = 'https://sahil-gps.vercel.app'
 export const QR_NUMBER_PATTERN = /^[1-9]\d{7}$/
 
-export function publicQrUrl(origin, number) {
+export function publicQrUrl(number) {
   if (!QR_NUMBER_PATTERN.test(number)) throw new Error('Invalid QR number')
-  return new URL(`/scan/${number}`, origin).href
+  return new URL(`/scan/${number}`, QR_PUBLIC_ORIGIN).href
 }
 
 export function generateQrNumbers(existing = [], count = 5) {
@@ -20,11 +21,12 @@ export function generateQrNumbers(existing = [], count = 5) {
   return result
 }
 
-export function qrInventory(codes, assignments, technicians) {
+export function qrInventory(codes, assignments, technicians, contracts = []) {
   const people = new Map(technicians.map(technician => [technician.id, technician]))
   const active = new Map(assignments.filter(assignment => !assignment.returned_on).map(assignment => [assignment.qr_code_id, assignment]))
   return codes.map(code => {
     const assignment = active.get(code.id)
-    return { ...code, assignment: assignment ? { ...assignment, technician: people.get(assignment.technician_id) } : null }
+    const linked = contracts.filter(contract => contract.qr_code_id === code.id && contract.finance_active !== false).sort((a, b) => String(b.starts_on || '').localeCompare(String(a.starts_on || '')))
+    return { ...code, contract: linked[0] || null, url: publicQrUrl(code.number), assignment: assignment ? { ...assignment, technician: people.get(assignment.technician_id) } : null }
   })
 }

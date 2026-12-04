@@ -37,3 +37,10 @@ test('database rejects legacy edit inserts and keeps original row editable',asyn
  await db.exec(`insert into contracts values(3,'AP001089','{"history_action":"renewal"}')`);
  }finally{await db.close()}
 });
+
+test('contract saves persist the selected QR code and allow explicit removal',()=>{
+ const {contractPayload}=new Function('supabase','financeSettings',source+';return {contractPayload}')({},financeSettings)
+ assert.equal(contractPayload({...original,qr_code_id:'saved-qr'},'new',null).qr_code_id,'saved-qr')
+ assert.equal(contractPayload({...original,qr_code_id:null},'edit',original).qr_code_id,null)
+ assert.equal(contractPayload({...original,qr_code_id:'saved-qr'},'renewal',original).qr_code_id,'saved-qr')
+})

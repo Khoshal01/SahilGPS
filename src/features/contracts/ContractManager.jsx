@@ -1,3 +1,5 @@
+import { qrError } from '../../lib/qrText';
+import ContractQrField from '../qr/ContractQrField';
 import { withInventoryDevice } from '../../lib/contractDevice';
 import { ministryProvince } from '../../lib/ministry'
 import { staffStatus } from '../../lib/staffStatus'
@@ -30,22 +32,25 @@ export default function ContractManager({ language = 'en', initialRenewalContrac
   const handledRenewalId = useRef(null);
   const refresh = async () => {
     setLoading(true); setNotice('');
-    try { setRecords(await listContracts()); if (supabase) { const { data, error } = await allRows(supabase.from('finance_records').select('*').eq('record_type', 'collection')); if (error) throw error; setPayments(data || []); } } catch (error) { setNotice(ui(error.message)); }
+    try { setRecords(await listContracts()); if (supabase) { const { data, error } = await allRows(supabase.from('finance_records').select('*').eq('record_type', 'collection')); if (error) throw error; setPayments(data || []); } } catch (error) { setNotice(error.message?.startsWith('QR_') ? qrError(error, language) : ui(error.message)); }
     finally { setLoading(false); }
   };
   const refreshReferences = async () => {
     if (!supabase) return;
-    const [customers, technicians, companies, branches, employees, devices] = await Promise.all([
+    const [customers, technicians, companies, branches, employees, devices, qrCodes, qrAssignments, qrContracts] = await Promise.all([
       supabase.from('customers').select('id, full_name, phone_number, nid, province, customer_role').eq('customer_role', 'owner').order('full_name'),
       supabase.from('technicians').select('id, technician_code, full_name, status, branch_id, nid').order('full_name'),
       supabase.from('transportation_companies').select('id, name, company_owner, phone_number, address').order('name'),
       supabase.from('branches').select('id, branch_name, branch_code, branch_location').order('branch_name'),
       supabase.from('employees').select('nid,employment_status'),
       supabase.from('inventory_stock').select('id,owner_id,kind,device_imei,device_model').eq('kind','device'),
+      supabase.from('qr_codes').select('id,number'),
+      supabase.from('technician_qr_assignments').select('id,qr_code_id,technician_id,returned_on'),
+      supabase.from('contracts').select('id,qr_code_id,parent_contract_id,finance_active'),
     ].map(allRows));
-    const referenceError = [customers, technicians, companies, branches, employees, devices].find(result => result.error)?.error;
-    if (referenceError) { setNotice(ui(referenceError.message)); setReferences(previous => ({ ...previous, technicians: [] })); return; }
-    const loaded = { owners: customers.data || [], technicians: (technicians.data || []).map(technician => ({ ...technician, status: staffStatus(technician, employees.data || []) })), companies: companies.data || [], branches: branches.data || [], devices:devices.data || [] };
+    const referenceError = [customers, technicians, companies, branches, employees, devices, qrCodes, qrAssignments, qrContracts].find(result => result.error)?.error;
+    if (referenceError) { setNotice(['42P01','42703','PGRST204','PGRST205'].includes(referenceError.code) ? qrError(referenceError, language) : ui(referenceError.message)); setReferences(previous => ({ ...previous, technicians: [] })); return; }
+    const loaded = { owners: customers.data || [], technicians: (technicians.data || []).map(technician => ({ ...technician, status: staffStatus(technician, employees.data || []) })), companies: companies.data || [], branches: branches.data || [], devices:devices.data || [], qrCodes:qrCodes.data || [], qrAssignments:qrAssignments.data || [], qrContracts:qrContracts.data || [] };
     setReferences(loaded);return loaded;
   };
   useEffect(() => { refresh(); refreshReferences(); window.addEventListener('focus', refreshReferences); return () => window.removeEventListener('focus', refreshReferences); }, []);
@@ -84,9 +89,9 @@ export default function ContractManager({ language = 'en', initialRenewalContrac
       const resolved=withInventoryDevice(contract,loaded.devices);
       if(!resolved.contract_data.device_type)throw new Error('Device model could not be verified. Check this IMEI in inventory.');
       const saved = await saveContract(resolved, mode, parent);
-      await refresh(); open(saved, 'view');
+      await refresh(); await refreshReferences(); open(saved, 'view');
       setNotice(ui("Contract saved successfully."));
-    } catch (error) { setNotice(ui(error.message)); }
+    } catch (error) { setNotice(error.message?.startsWith('QR_') ? qrError(error, language) : ui(error.message)); }
     finally { lock.current = false; setSaving(false); }
   };
   const download = async (record) => {
@@ -136,6 +141,6 @@ export default function ContractManager({ language = 'en', initialRenewalContrac
       {mode !== 'view' && <span className="text-sm text-slate-500">{ui("قبل از دریافت PDF قرارداد را ذخیره کنید.")}</span>}
     </div>
     <ContractFinanceFields contract={contract} setContract={setContract} readOnly={mode === 'view' || saving || downloading} mode={mode} records={payments} savedSummary={summaryFor(contract)} language={language} />
-    <ContractPage uiLanguage={language} contract={contract} setContract={setContract} references={references} readOnly={mode === 'view' || saving || downloading} saved={mode === 'view'} />
+    <ContractPage qrField={<ContractQrField contract={contract} setContract={setContract} references={references} language={language} readOnly={mode === 'view' || saving || downloading} mode={mode} parentId={mode === 'renewal' ? parent?.id : contract.parent_contract_id}/>} uiLanguage={language} contract={contract} setContract={setContract} references={references} readOnly={mode === 'view' || saving || downloading} saved={mode === 'view'} />
   </div>;
 }

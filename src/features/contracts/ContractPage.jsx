@@ -55,7 +55,7 @@ export const INITIAL_CONTRACT = {
   },
 };
 
-export function ContractPage({ contract, setContract, references = { owners: [], technicians: [], companies: [] }, readOnly = false, saved = false, uiLanguage = 'en' }) {
+export function ContractPage({ contract, setContract, references = { owners: [], technicians: [], companies: [] }, readOnly = false, saved = false, uiLanguage = 'en', qrField = null }) {
   const ui = contractUi(uiLanguage);
   const language = contract.language;
   const [isPrinting, setIsPrinting] = useState(false);
@@ -252,8 +252,7 @@ export function ContractPage({ contract, setContract, references = { owners: [],
                 className="w-full border p-2 rounded-md font-mono"
               />
             </div>
-            
-            
+            {qrField && <div className="sm:col-span-2">{qrField}</div>}
           </div>
         </div>
 

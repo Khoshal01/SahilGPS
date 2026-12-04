@@ -35,3 +35,13 @@ Technicians and Employees each provide Export Excel, Download template, and Impo
 Contract technician availability also respects the employee record with the same Tazkira/NID. Inactive entries are dimmed and disabled; suspended entries are hidden. Both technician and matching employee must be active to assign a new contract. Existing contract documents retain their recorded names.
 
 Run `supabase/migrations/202609080006_staff_status.sql` to enable the suspended technician status and enforce availability at the database boundary. Run `npm run test:staff` for import/export and availability checks.
+
+## QR inventory and technician assignments
+
+Run `supabase/migrations/20261204161816_qr_inventory.sql` in this app's Supabase SQL Editor after the existing migrations, then deploy the frontend to Vercel. No new environment variables are needed.
+
+The QR codes page saves batches of one or five codes, lists them in rows, and labels each as Assigned or Unassigned with the technician's name. PNG downloads include the eight-digit number below the QR image. Links are saved at generation time; generate final codes from the production website so downloads continue to use that address.
+
+In Inventory, select the QR codes card to view only unassigned codes. In Technicians, use Assign QR codes, or open a technician's profile to assign available codes and return held codes to inventory. Returns preserve assignment history. Database constraints prevent two technicians holding the same code, including concurrent requests. All stock and assignment data remains restricted to its owning account. The separate public `/scan/<number>` page still displays only the number and requires no login.
+
+Codes generated before this migration were not saved; this version manages newly saved codes. To verify the schema and stock rules locally, run `node --test scripts/qr-inventory-db.test.mjs src/lib/qrCodes.test.js`.

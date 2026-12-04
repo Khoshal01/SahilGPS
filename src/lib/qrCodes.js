@@ -5,10 +5,11 @@ export function publicQrUrl(origin, number) {
   return new URL(`/scan/${number}`, origin).href
 }
 
-export function generateQrNumbers(existing = []) {
+export function generateQrNumbers(existing = [], count = 5) {
+  if (![1, 5].includes(count)) throw new Error('Choose one or five QR codes')
   const used = new Set(existing)
   const result = []
-  while (result.length < 5) {
+  while (result.length < count) {
     const value = new Uint32Array(1)
     crypto.getRandomValues(value)
     // Rejection sampling keeps the distribution uniform.
@@ -17,4 +18,13 @@ export function generateQrNumbers(existing = []) {
     if (!used.has(number)) { used.add(number); result.push(number) }
   }
   return result
+}
+
+export function qrInventory(codes, assignments, technicians) {
+  const people = new Map(technicians.map(technician => [technician.id, technician]))
+  const active = new Map(assignments.filter(assignment => !assignment.returned_on).map(assignment => [assignment.qr_code_id, assignment]))
+  return codes.map(code => {
+    const assignment = active.get(code.id)
+    return { ...code, assignment: assignment ? { ...assignment, technician: people.get(assignment.technician_id) } : null }
+  })
 }

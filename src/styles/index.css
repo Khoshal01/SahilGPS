@@ -64,12 +64,13 @@
     position: absolute;
     inset: 0 auto auto 0;
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5mm;
-    padding: 5mm;
+    border-collapse: collapse;
+    font-size: 10pt;
   }
-  body:has(.qr-generator) .qr-card { break-inside: avoid; padding: 4mm; }
-  body:has(.qr-generator) .qr-card img { width: 40mm; }
-  body:has(.qr-generator) .qr-download { display: none; }
+  body:has(.qr-generator) .qr-card { break-inside: avoid; }
+  body:has(.qr-generator) .qr-card img { width: 28mm; }
+  body:has(.qr-generator) .qr-print-host th,
+  body:has(.qr-generator) .qr-print-host td { padding: 2mm; }
+  body:has(.qr-generator) .qr-print-host th:last-child,
+  body:has(.qr-generator) .qr-actions { display: none; }
 }

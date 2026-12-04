@@ -22,3 +22,22 @@ test('builds public scan URLs on the current deployment and rejects invalid numb
     assert.throws(() => publicQrUrl('https://example.vercel.app', number))
   }
 })
+
+test('supports a single code and rejects unsupported batch sizes', () => {
+  assert.equal(generateQrNumbers([], 1).length, 1)
+  for (const count of [0, 2, -1, 100, '1']) assert.throws(() => generateQrNumbers([], count))
+})
+
+test('inventory uses only active assignments and restores returned codes', async () => {
+  const { qrInventory } = await import('./qrCodes.js')
+  const codes = [{id:'qr1',number:'12345678'}, {id:'qr2',number:'23456789'}, {id:'qr3',number:'34567890'}]
+  const assignments = [
+    {id:'old',qr_code_id:'qr1',technician_id:'tech1',returned_on:'2026-12-01'},
+    {id:'new',qr_code_id:'qr1',technician_id:'tech2',returned_on:null},
+    {id:'returned',qr_code_id:'qr2',technician_id:'tech1',returned_on:'2026-12-02'},
+  ]
+  const inventory = qrInventory(codes, assignments, [{id:'tech2',full_name:'Technician Two'}])
+  assert.equal(inventory[0].assignment.id, 'new')
+  assert.equal(inventory[0].assignment.technician.full_name, 'Technician Two')
+  assert.deepEqual(inventory.filter(code => !code.assignment).map(code => code.id), ['qr2','qr3'])
+})
